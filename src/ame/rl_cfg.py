@@ -275,6 +275,28 @@ def ampv2_double_critic_ppo_runner_cfg() -> RslRlOnPolicyRunnerCfg:
   return cfg
 
 
+@dataclass
+class AmpV2ProductDoubleCriticPpoCfg(AmpV2DoubleCriticPpoCfg):
+  """:class:`ame.amp.AmpV2ProductDoubleCriticPPO`: AMPv2 with group 1 =
+  ``W * k_lin * k_yaw * r_style + other terms`` (SMP-style product) instead of
+  the lerp mix; the style reward unscaled (``amp_reward_coef`` 1.0, in [0, 1]).
+  ``amp_task_reward_lerp`` is unused by this class."""
+
+  amp_reward_coef: float = 1.0
+  amp_product_task_terms: tuple[str, ...] = ("track_linear_velocity", "track_angular_velocity")
+  amp_product_weight: float = 24.0
+  class_name: str = "ame.amp:AmpV2ProductDoubleCriticPPO"
+
+
+def ampv2_product_double_critic_ppo_runner_cfg() -> RslRlOnPolicyRunnerCfg:
+  """:func:`double_critic_ppo_runner_cfg` (group 2 = ``foothold``) + AMPv2-Product."""
+  cfg = double_critic_ppo_runner_cfg()
+  alg = dataclasses.asdict(cfg.algorithm)
+  alg.pop("class_name")
+  cfg.algorithm = AmpV2ProductDoubleCriticPpoCfg(**alg)
+  return cfg
+
+
 def ame_ppo_runner_cfg() -> RslRlOnPolicyRunnerCfg:
   return RslRlOnPolicyRunnerCfg(
     actor=AmeModelCfg(
@@ -325,10 +347,12 @@ __all__ = [
   "FOOTHOLD_V2_GROUP_TERMS",
   "AmpDoubleCriticPpoCfg",
   "AmpV2DoubleCriticPpoCfg",
+  "AmpV2ProductDoubleCriticPpoCfg",
   "amp_double_critic_ppo_runner_cfg",
   "amp_foothold_v2_double_critic_ppo_runner_cfg",
   "amp_runner_cfg",
   "ampv2_double_critic_ppo_runner_cfg",
+  "ampv2_product_double_critic_ppo_runner_cfg",
   "GOAL_SYMMETRY_FUNC",
   "NUM_MINI_BATCHES",
   "AmeModelCfg",

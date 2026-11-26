@@ -419,6 +419,38 @@ def apply_action_rate_weight(cfg: Any, weight: float) -> None:
   cfg.rewards["action_rate_l2"].weight = float(weight)
 
 
+AMP_PRODUCT_DROPPED_REWARDS = (
+  "pose",
+  "body_ang_vel",
+  "angular_momentum",
+  "soft_landing",
+  "air_time",
+)
+"""Style-like regularisers the AMPv2-Product task drops (AMP covers style).
+``upright`` is kept (weight unchanged) as the always-on positive term: without it
+the product is the only positive reward, smaller than the per-step penalties
+early on, and the policy learns to terminate at once (notes/product_reward.md)."""
+
+
+def apply_amp_product_rewards(
+  cfg: Any,
+  product_terms: tuple[str, ...] = ("track_linear_velocity", "track_angular_velocity"),
+  dropped: tuple[str, ...] = AMP_PRODUCT_DROPPED_REWARDS,
+) -> None:
+  """Reward stack for :class:`ame.amp.AmpV2ProductDoubleCriticPPO`: the product
+  terms get weight 1.0 (the algorithm reads their bare kernels and replaces their
+  additive share with ``W * prod(kernels) * r_style``); the style-like terms are
+  removed.  Every other term (termination, safety, swing, foothold) is kept."""
+  for name in product_terms:
+    if name not in cfg.rewards:
+      raise ValueError(f"no {name} reward")
+    cfg.rewards[name].weight = 1.0
+  for name in dropped:
+    if name not in cfg.rewards:
+      raise ValueError(f"no {name} reward to drop")
+    del cfg.rewards[name]
+
+
 def apply_velocity_stagnation(cfg: Any, command_name: str = "twist") -> None:
   """Add the ``stagnation`` termination (``STAGNATION``); not a time-out, so
   the task's ``termination_penalty`` (mjlab ``is_terminated``) charges it."""
@@ -794,6 +826,8 @@ def ame_gap_env_cfg(
 
 
 __all__ = [
+  "AMP_PRODUCT_DROPPED_REWARDS",
+  "apply_amp_product_rewards",
   "EDGE_DISTANCE",
   "GAP_CURRICULUM",
   "GOAL_ACTION_RATE",

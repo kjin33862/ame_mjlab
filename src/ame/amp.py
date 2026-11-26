@@ -564,8 +564,92 @@ class AmpV2DoubleCriticPPO(AmpDoubleCriticPPO):
     return out
 
 
+# ------------------------------------------------------------------ AMPv2-Product
+AMP_PRODUCT_TASK_TERMS = ("track_linear_velocity", "track_angular_velocity")
+"""Group-1 reward terms whose bare kernels are multiplied into ``r_task``."""
+AMP_PRODUCT_WEIGHT = 24.0
+"""W in ``W * r_task * r_style``: at the d30_ampv2 training-mean style (~0.25) a
+perfectly tracking step earns 6 / s, the old 2 + 4 tracking weights."""
+
+
+class AmpV2ProductDoubleCriticPPO(AmpV2DoubleCriticPPO):
+  """:class:`AmpV2DoubleCriticPPO` with SMP-style multiplicative gating of the
+  task reward by the style reward (SMP ``task_smp_product``) instead of the
+  ``lerp`` sum.  Group 1 per step:
+
+      g1 = dt * (W * r_task * r_style + sum of the other group-1 terms)
+      r_task  = prod_i k_i, k_i = the bare kernel of ``amp_product_task_terms``
+      r_style = max(0, 1 - (D - 1)^2 / 4)   (``amp_reward_coef`` 1.0)
+
+  The product terms stay in the env's reward manager with weight 1.0 (so
+  ``_step_reward`` holds the kernel; mjlab skips weight-0 terms); their additive
+  contribution is removed from group 1 here.  Group 2 is untouched.  The
+  discriminator, its schedule and everything else are :class:`AmpV2DoubleCriticPPO`'s."""
+
+  def __init__(
+    self,
+    actor,
+    critic,
+    storage,
+    amp_product_task_terms: Sequence[str] = AMP_PRODUCT_TASK_TERMS,
+    amp_product_weight: float = AMP_PRODUCT_WEIGHT,
+    **kwargs,
+  ) -> None:
+    self.amp_product_task_terms = tuple(amp_product_task_terms)
+    self.amp_product_weight = float(amp_product_weight)
+    super().__init__(actor, critic, storage, **kwargs)
+    self._prod = {"r_task": 0.0, "r_prod": 0.0, "n": 0}
+
+  def bind_reward_groups(self, env) -> None:
+    super().bind_reward_groups(env)
+    manager = self.reward_groups.manager
+    names = list(manager.active_terms)
+    missing = [t for t in self.amp_product_task_terms if t not in names]
+    if missing:
+      raise ValueError(f"product terms {missing} not in the reward manager's terms {names}")
+    clash = set(self.amp_product_task_terms) & set(self.reward_group_terms)
+    if clash:
+      raise ValueError(f"product terms {sorted(clash)} are group-2 terms")
+    weights = [float(manager.get_term_cfg(t).weight) for t in self.amp_product_task_terms]
+    if any(w == 0.0 for w in weights):
+      raise ValueError("product terms need a nonzero weight (mjlab skips weight-0 terms)")
+    self._prod_index = torch.tensor(
+      [names.index(t) for t in self.amp_product_task_terms], dtype=torch.long
+    )
+    self._prod_weight = torch.tensor(weights)
+
+  def product_terms(self, device) -> tuple[torch.Tensor, torch.Tensor]:
+    """``(additive contribution [B] (w * k summed, not dt-scaled), r_task [B])``."""
+    step = self.reward_groups.manager._step_reward
+    contrib = step[:, self._prod_index.to(step.device)]
+    kernels = contrib / self._prod_weight.to(step.device)
+    return contrib.sum(dim=1).to(device), kernels.prod(dim=1).to(device)
+
+  def group_rewards(self, rewards: torch.Tensor) -> torch.Tensor:
+    g = DoubleCriticPPO.group_rewards(self, rewards)  # [g1 task-only, g2]; no lerp mix
+    scale = self.reward_groups.scale
+    additive, r_task = self.product_terms(g.device)
+    r_prod = self.amp_product_weight * r_task * self._style.to(g.device)
+    g1 = g[:, 0] - scale * additive + scale * r_prod
+    self._prod["r_task"] += r_task.mean().item()
+    self._prod["r_prod"] += r_prod.mean().item()
+    self._prod["n"] += 1
+    return torch.stack([g1, g[:, 1]], dim=-1)
+
+  def _rollout_stats(self, losses: dict[str, float]) -> None:
+    super()._rollout_stats(losses)
+    p = self._prod
+    if p["n"]:
+      losses["amp_product_r_task"] = p["r_task"] / p["n"]
+      losses["amp_product_reward"] = p["r_prod"] / p["n"]
+    self._prod = {"r_task": 0.0, "r_prod": 0.0, "n": 0}
+
+
 __all__ = [
+  "AMP_PRODUCT_TASK_TERMS",
+  "AMP_PRODUCT_WEIGHT",
   "AmpV2DoubleCriticPPO",
+  "AmpV2ProductDoubleCriticPPO",
   "AMP_ANCHOR_NAME",
   "AMP_BODY_NAMES",
   "AMP_CLIPS",

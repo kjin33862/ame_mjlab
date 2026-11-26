@@ -91,6 +91,9 @@ reused on other tasks.  Importing the package (mjlab does it through the
   ``24 * k_lin * k_yaw * r_style`` + upright + termination / safety / swing
   terms; pose, body_ang_vel, angular_momentum, soft_landing, air_time dropped
   (notes/product_reward.md).
+* ``Ame-Mjlab-Gap-Edge-AlphaNIST-AngW4Z-Contact-FootholdD30-AMPv2-Product-AR025-Velocity-Rough-G1``
+  — the AMPv2-Product task with ``action_rate_l2`` -0.1 -> -0.025 (nothing
+  else changed).
 * ``Ame-Mjlab-Gap-Edge-AlphaNIST-AngW4Z-AME2Contact-FootholdD30-AMP-Velocity-Rough-G1``
   — the FootholdD30 task with AME-2's contact rule (no termination on a
   non-foot contact, which ``undesired_contacts`` penalises; termination on a
@@ -119,6 +122,7 @@ from ame.env_cfg import (
   ame_goal_env_cfg,
   ame_rough_env_cfg,
   ame_stage_env_cfg,
+  apply_action_rate_weight,
   apply_amp_product_rewards,
 )
 from ame.mdp.sgs import ALPHANIST_SGS_PARAMS, UNIFORM_MIX_KEY
@@ -583,5 +587,26 @@ register_mjlab_task(
   task_id=FOOTHOLD_D30_AMPV2_PRODUCT_TASK,
   env_cfg=_ampv2_product_env_cfg(),
   play_env_cfg=_ampv2_product_env_cfg(play=True),
+  rl_cfg=ampv2_product_double_critic_ppo_runner_cfg(),
+)
+
+
+FOOTHOLD_D30_AMPV2_PRODUCT_AR025_TASK = (
+  "Ame-Mjlab-Gap-Edge-AlphaNIST-AngW4Z-Contact-FootholdD30-AMPv2-Product-AR025-Velocity-Rough-G1"
+)
+AMPV2_PRODUCT_AR025_ACTION_RATE = -0.025
+
+
+def _ampv2_product_ar025_env_cfg(play: bool = False):
+  """The AMPv2-Product env with ``action_rate_l2`` at -0.025 (was -0.1)."""
+  cfg = _ampv2_product_env_cfg(play=play)
+  apply_action_rate_weight(cfg, AMPV2_PRODUCT_AR025_ACTION_RATE)
+  return cfg
+
+
+register_mjlab_task(
+  task_id=FOOTHOLD_D30_AMPV2_PRODUCT_AR025_TASK,
+  env_cfg=_ampv2_product_ar025_env_cfg(),
+  play_env_cfg=_ampv2_product_ar025_env_cfg(play=True),
   rl_cfg=ampv2_product_double_critic_ppo_runner_cfg(),
 )

@@ -264,3 +264,109 @@ c. Scale the per-step penalties down (e.g. action_rate, self/undesired contacts 
 d. Raise W (60–100) so the product dominates penalties once r_task > ~0.1 — but early r_task is ~0.05, so this
    likely does not escape the basin by itself.
 Each can be screened with the same 150-it A/B before any 10k run.
+
+## 9. Real run launched anyway (user decision, 2026-11-25): judge from W&B at ~1000 it
+
+The 150-it / 64-env screen was judged too short (the AMPv2 baseline was itself still recovering at it 149).
+Code exactly as in §8 (product + `upright` +1, foothold delta 0.30 m), no weight changes, from scratch.
+
+- **Commit (local only, not pushed):** `2c1b623` "Add D30-AMPv2-Product task: …" on `amp`
+  (src/ame/{__init__,amp,env_cfg,rl_cfg}.py, tests/test_amp_product.py, this note; excludes
+  notes/goal_reach/report.md and tools_local/).
+- **Pre-launch:** GPU 496 MiB used (only rustdesk), 53 GiB RAM available. Launched 2026-11-25 16:32 PST.
+- **Command:**
+  ```
+  cd ~/ame_mjlab_sgs && WANDB_TAGS=d30,amp,product nohup setsid uv run train \
+    Ame-Mjlab-Gap-Edge-AlphaNIST-AngW4Z-Contact-FootholdD30-AMPv2-Product-Velocity-Rough-G1 \
+    --env.scene.num-envs 1024 --agent.max-iterations 10000 --agent.seed 42 \
+    --agent.run-name d30_ampv2_product_1024 \
+    --agent.logger wandb --agent.wandb-project ame-g1 --agent.upload-model False \
+    --video True --video-length 200 --video-interval 2400 \
+    > ~/train_d30_ampv2_product_1024.log 2>&1 < /dev/null &
+  ```
+- **Log dir:** logs/rsl_rl/ame_g1/2026-11-25_16-32-30_d30_ampv2_product_1024
+- **W&B:** https://wandb.ai/eojinkang-usc/ame-g1/runs/hs24qtg4 (tags amp, d30, product; state running).
+
+### First ~50 iterations (checked at it 52)
+
+| | it 0 | 10 | 20 | 30 | 40 | 50 |
+|---|---|---|---|---|---|---|
+| product: mean episode length (steps) | 10.32 | 5.70 | 3.77 | 3.37 | 3.50 | 3.66 (3.80 at it 52) |
+| d30_ampv2_1024 baseline, same it | 10.3 | 6.28 | 5.22 | 10.33 | 25.41 | 33.37 |
+| product: illegal_contact terminations | 81 | 186 | 276 | 304 | 301 | 287 |
+| baseline: illegal_contact | 81 | 172 | 195 | 100 | 35 | 26 |
+
+- Running, no Traceback/NaN in the log. ~9.8 s/it (baseline ~10.0 s/it) → ETA ~27 h for 10k.
+- VRAM 9.8 GiB / 11 GiB, GPU util 80–100 %; RAM 50 GiB available.
+- W&B receives scalars: 56 history rows at check, incl. Train/mean_episode_length, Loss/amp_product_r_task
+  (~0.10, up from ~0.04 in the A/B), Loss/amp_style_reward (~0.13–0.21).
+- Read: the product run bottomed out at ~3.4 steps (it 30) and is creeping up slowly (3.8 at it 52), while the
+  baseline was already at 33 by it 50. The baseline escaped the instant-termination basin at ~it 25–30; the product
+  run has not yet. Not stopped or modified; decision at ~1000 it.
+
+### Per-term reward per second alive, iterations 0–50 (from the ab150 TB logs, 64 envs)
+
+Computed by tools_local/ab150_terms.py (→ tools_local/product_offline/ab150_terms_0_50.json):
+`Episode_Reward/<t>` (episode sum, dt-scaled, ÷ 20 s) × 20 / (Train/mean_episode_length × 0.02), per iteration,
+then averaged over it 0–50. It is a ratio of means, so it is approximate. Values are the reward-manager terms
+(weight × value). They are not yet multiplied by the group-1 mix: AMPv2 group 1 = 0.5·style + 0.5·task, while for
+Product the additive terms enter at ×1 and the track_* kernels enter only through the product.
+
+| term (per s alive) | AMPv2 | Product |
+|---|---|---|
+| termination_penalty (episodic, inflated by ~5-step episodes) | −10.77 | −12.48 |
+| **action_rate_l2** | **−4.85** | **−4.88** |
+| self_collisions | −0.46 | −0.53 |
+| undesired_contacts | −0.28 | −0.35 |
+| foot_clearance | −0.18 | −0.19 |
+| body_ang_vel | −0.16 | dropped |
+| foot_swing_height | −0.05 | −0.04 |
+| foot_slip | −0.03 | −0.02 |
+| angular_momentum | −0.03 | dropped |
+| dof_pos_limits | −0.02 | −0.01 |
+| soft_landing / air_time | −0.00 / 0.00 | dropped |
+| foothold (group 2) | −0.01 | −0.01 |
+| upright | +0.96 | +0.97 |
+| pose | +0.53 | dropped |
+| track_angular_velocity (w 4 vs kernel only) | +0.83 | (+0.20, kernel; not summed) |
+| track_linear_velocity | +0.42 | (+0.21, kernel; not summed) |
+| product W·r_task·r_style (Loss/amp_product_reward) | — | +0.21 |
+| style per step (Loss/amp_style_reward) | 0.018 (coef 0.1) | 0.157 (coef 1.0) |
+| mean episode length, it 0–50 | 5.34 | 4.84 |
+
+**Which penalty dominates:** `action_rate_l2` by a wide margin, about −4.9/s in both runs. That is ~5× everything
+else that is paid while alive; self_collisions + undesired_contacts are next at ~−0.8/s. Group-1 net while alive,
+excluding termination: AMPv2 ≈ 0.5·(2.74 − 6.05) + 0.5·0.018/0.02 ≈ −1.2/s; Product ≈ (0.97 + 0.21) − 6.03 ≈
+−4.8/s. So the product run pays about 4× more net per second for staying alive. If it doesn't recover by ~1000 it,
+the first lever is action_rate_l2. Its −0.1 weight is shared by every task, so a change would go in the Product task
+only.
+
+## 10. AR025 variant — prepared, NOT launched (2026-11-25)
+
+The user had planned to stop hs24qtg4 at it 300 if episode length was < 10. When checked at it 247 it had
+already recovered: mean episode length 3.4 (it 25) → 10.4 (75) → 24.2 (100) → 41.1 (125) → 51.4 (150) → 52.8 (200)
+→ 54.2 (247), flat at ~51–54 since it 150. d30_ampv2_1024 at the same points: 65 (100), 92 (200). User decision:
+keep hs24qtg4 running and don't launch AR025. If hs24qtg4 is still flat at ~50–60 at it 1000 while the baseline
+keeps rising, switch to AR025.
+
+**What the prepared change does (uncommitted, in the working tree):**
+- `src/ame/__init__.py`: imports `apply_action_rate_weight` (an existing helper in env_cfg.py). It adds a docstring
+  entry, `FOOTHOLD_D30_AMPV2_PRODUCT_AR025_TASK =
+  "Ame-Mjlab-Gap-Edge-AlphaNIST-AngW4Z-Contact-FootholdD30-AMPv2-Product-AR025-Velocity-Rough-G1"` and
+  `AMPV2_PRODUCT_AR025_ACTION_RATE = -0.025`. `_ampv2_product_ar025_env_cfg(play)` is `_ampv2_product_env_cfg(play)`
+  followed by `apply_action_rate_weight(cfg, -0.025)`. It is registered with the same
+  `ampv2_product_double_critic_ppo_runner_cfg()`.
+- The only difference from the Product task is that `action_rate_l2` goes from −0.1 to −0.025, in both train and play
+  configs. Every other reward, the env, the algorithm and the runner are identical. The existing Product task is not
+  modified, so hs24qtg4 stays reproducible.
+- `tests/test_amp_product.py`: new `test_ar025_is_product_with_smaller_action_rate`. It checks that the configs are
+  equal once that one weight is put back, and that the rl cfgs are equal.
+- Config hashes: all 37 existing tasks are unchanged. The new AR025 entry has env 5f2a1361591e76e0 / play
+  2b3373abe3b91a19, and its rl hash 30a3794af6e48e5c equals the Product task's. tests/test_amp_product.py: 4 passed
+  (CPU only; the full suite was not run while training holds the GPU).
+- Expected effect, from the §9 table: action_rate is about −4.9/s alive at −0.1, so about −1.2/s at −0.025. That
+  takes the Product group-1 net alive from about −4.8/s to about −1.2/s, roughly the AMPv2 baseline's level.
+
+**Launch command (when told):** the §9 command with the AR025 task id,
+`--agent.run-name d30_ampv2_product_ar025_1024`, `WANDB_TAGS=d30,amp,product,ar025`, and log
+`~/train_d30_ampv2_product_ar025_1024.log`. The commit happens at launch time.

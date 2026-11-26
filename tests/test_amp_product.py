@@ -120,5 +120,17 @@ def test_product_task_is_ampv2_with_product_rewards():
   assert {k: v for k, v in ab.items() if k not in changed} == {k: v for k, v in aa.items() if k not in changed}
 
 
+AR025 = "Ame-Mjlab-Gap-Edge-AlphaNIST-AngW4Z-Contact-FootholdD30-AMPv2-Product-AR025-Velocity-Rough-G1"
+
+
+def test_ar025_is_product_with_smaller_action_rate():
+  for play in (False, True):
+    a, b = load_env_cfg(PRODUCT, play=play), load_env_cfg(AR025, play=play)
+    assert a.rewards["action_rate_l2"].weight == -0.1 and b.rewards["action_rate_l2"].weight == -0.025
+    b.rewards["action_rate_l2"] = dataclasses.replace(b.rewards["action_rate_l2"], weight=-0.1)
+    assert _ser(a) == _ser(b)
+  assert _plain(load_rl_cfg(PRODUCT)) == _plain(load_rl_cfg(AR025))
+
+
 if __name__ == "__main__":
   pytest.main([__file__, "-q"])

@@ -68,6 +68,7 @@ from ame.mdp.foothold import (
   foot_sole_scan_cfg,
   foothold_reward_cfg,
 )
+from ame.mdp.foothold_stance import foothold_stance_reward_cfg
 from ame.mdp.foothold_v2 import (
   foothold_v2_reward_cfg,
   progress_shortfall_reward_cfg,
@@ -639,6 +640,19 @@ def apply_foothold_v2_progress(cfg: Any) -> None:
   cfg.rewards["progress_shortfall"] = progress_shortfall_reward_cfg()
 
 
+def apply_foothold_stance(cfg: Any) -> None:
+  """Swap the per-step ``foothold`` term for ``foothold_stance``
+  (:mod:`ame.mdp.foothold_stance`: max unsupported share per stance at delta
+  0.10 m, paid once at lift-off, weight -1).  The ``foot_sole_scan`` sensor is
+  kept; every other term is untouched."""
+  if "foothold" not in cfg.rewards:
+    raise ValueError("apply_foothold_stance needs the foothold term")
+  apply_foot_sole_scan(cfg)
+  weight = cfg.rewards["foothold"].weight
+  del cfg.rewards["foothold"]
+  cfg.rewards["foothold_stance"] = foothold_stance_reward_cfg(weight=weight)
+
+
 def ame_gap_foothold_v2_env_cfg(
   play: bool = False, **flags: Any
 ) -> ManagerBasedRlEnvCfg:
@@ -854,6 +868,7 @@ __all__ = [
   "apply_edge_success",
   "apply_foot_sole_scan",
   "apply_foothold",
+  "apply_foothold_stance",
   "apply_foothold_v2_progress",
   "apply_goal_success",
   "apply_goal_task",

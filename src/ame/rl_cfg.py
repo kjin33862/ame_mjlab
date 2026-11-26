@@ -297,6 +297,18 @@ def ampv2_product_double_critic_ppo_runner_cfg() -> RslRlOnPolicyRunnerCfg:
   return cfg
 
 
+FOOTHOLD_STANCE_GROUP_TERMS = ("foothold_stance",)
+"""The FH10Stance task's group-2 term (replaces ``foothold``)."""
+
+
+def ampv2_product_fh10stance_double_critic_ppo_runner_cfg() -> RslRlOnPolicyRunnerCfg:
+  """:func:`ampv2_product_double_critic_ppo_runner_cfg` with ``foothold_stance``
+  as the group-2 term; advantage weights (1.0, 0.25) and everything else unchanged."""
+  cfg = ampv2_product_double_critic_ppo_runner_cfg()
+  cfg.algorithm.reward_group_terms = FOOTHOLD_STANCE_GROUP_TERMS
+  return cfg
+
+
 def ame_ppo_runner_cfg() -> RslRlOnPolicyRunnerCfg:
   return RslRlOnPolicyRunnerCfg(
     actor=AmeModelCfg(
@@ -344,6 +356,7 @@ def ame_ppo_runner_cfg() -> RslRlOnPolicyRunnerCfg:
 
 
 __all__ = [
+  "FOOTHOLD_STANCE_GROUP_TERMS",
   "FOOTHOLD_V2_GROUP_TERMS",
   "AmpDoubleCriticPpoCfg",
   "AmpV2DoubleCriticPpoCfg",
@@ -353,6 +366,7 @@ __all__ = [
   "amp_runner_cfg",
   "ampv2_double_critic_ppo_runner_cfg",
   "ampv2_product_double_critic_ppo_runner_cfg",
+  "ampv2_product_fh10stance_double_critic_ppo_runner_cfg",
   "GOAL_SYMMETRY_FUNC",
   "NUM_MINI_BATCHES",
   "AmeModelCfg",

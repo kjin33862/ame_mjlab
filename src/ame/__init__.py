@@ -94,6 +94,11 @@ reused on other tasks.  Importing the package (mjlab does it through the
 * ``Ame-Mjlab-Gap-Edge-AlphaNIST-AngW4Z-Contact-FootholdD30-AMPv2-Product-AR025-Velocity-Rough-G1``
   — the AMPv2-Product task with ``action_rate_l2`` -0.1 -> -0.025 (nothing
   else changed).
+* ``Ame-Mjlab-Gap-Edge-AlphaNIST-AngW4Z-Contact-FootholdD30-AMPv2-Product-AR025-FH10Stance-Velocity-Rough-G1``
+  — the AR025 task with the per-step ``foothold`` term (delta 0.30 m) replaced by
+  ``foothold_stance`` (:mod:`ame.mdp.foothold_stance`: delta 0.10 m, the max
+  unsupported share of each stance charged once at lift-off, weight -1.0, same
+  double critic 1.0 : 0.25); nothing else changed.
 * ``Ame-Mjlab-Gap-Edge-AlphaNIST-AngW4Z-AME2Contact-FootholdD30-AMP-Velocity-Rough-G1``
   — the FootholdD30 task with AME-2's contact rule (no termination on a
   non-foot contact, which ``undesired_contacts`` penalises; termination on a
@@ -124,6 +129,7 @@ from ame.env_cfg import (
   ame_stage_env_cfg,
   apply_action_rate_weight,
   apply_amp_product_rewards,
+  apply_foothold_stance,
 )
 from ame.mdp.sgs import ALPHANIST_SGS_PARAMS, UNIFORM_MIX_KEY
 from ame.rl_cfg import (
@@ -131,6 +137,7 @@ from ame.rl_cfg import (
   amp_foothold_v2_double_critic_ppo_runner_cfg,
   ampv2_double_critic_ppo_runner_cfg,
   ampv2_product_double_critic_ppo_runner_cfg,
+  ampv2_product_fh10stance_double_critic_ppo_runner_cfg,
   ame_symmetric_ppo_runner_cfg,
   delta_ppo_runner_cfg,
   double_critic_ppo_runner_cfg,
@@ -609,4 +616,26 @@ register_mjlab_task(
   env_cfg=_ampv2_product_ar025_env_cfg(),
   play_env_cfg=_ampv2_product_ar025_env_cfg(play=True),
   rl_cfg=ampv2_product_double_critic_ppo_runner_cfg(),
+)
+
+
+FOOTHOLD_D30_AMPV2_PRODUCT_AR025_FH10STANCE_TASK = (
+  "Ame-Mjlab-Gap-Edge-AlphaNIST-AngW4Z-Contact-FootholdD30-AMPv2-Product-AR025-FH10Stance-Velocity-Rough-G1"
+)
+
+
+def _ampv2_product_ar025_fh10stance_env_cfg(play: bool = False):
+  """The AR025 env with the per-step ``foothold`` term (delta 0.30) replaced by
+  ``foothold_stance`` (delta 0.10, max share per stance, paid at lift-off,
+  same weight -1.0); nothing else changes."""
+  cfg = _ampv2_product_ar025_env_cfg(play=play)
+  apply_foothold_stance(cfg)
+  return cfg
+
+
+register_mjlab_task(
+  task_id=FOOTHOLD_D30_AMPV2_PRODUCT_AR025_FH10STANCE_TASK,
+  env_cfg=_ampv2_product_ar025_fh10stance_env_cfg(),
+  play_env_cfg=_ampv2_product_ar025_fh10stance_env_cfg(play=True),
+  rl_cfg=ampv2_product_fh10stance_double_critic_ppo_runner_cfg(),
 )

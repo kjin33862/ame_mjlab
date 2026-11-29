@@ -94,6 +94,10 @@ reused on other tasks.  Importing the package (mjlab does it through the
 * ``Ame-Mjlab-Gap-Edge-AlphaNIST-AngW4Z-Contact-FootholdD30-AMPv2-Product-AR025-Velocity-Rough-G1``
   — the AMPv2-Product task with ``action_rate_l2`` -0.1 -> -0.025 (nothing
   else changed).
+* ``Ame-Mjlab-Gap-Edge-AlphaNIST-AngW4Z-Contact-FootholdD30-AMPv2-Product-AR025-HTrack-Velocity-Rough-G1``
+  — the AR025 task with only the product's linear-velocity kernel changed:
+  horizontal error in the root yaw frame (no vertical velocity) and std
+  0.3 / sqrt(ln 3) (k = 1/3 at 0.3 m/s) instead of mjlab's 0.5 with v_z.
 * ``Ame-Mjlab-Gap-Edge-AlphaNIST-AngW4Z-Contact-FootholdD30-AMPv2-Product-AR025-FH10Stance-Velocity-Rough-G1``
   — the AR025 task with the per-step ``foothold`` term (delta 0.30 m) replaced by
   ``foothold_stance`` (:mod:`ame.mdp.foothold_stance`: delta 0.10 m, the max
@@ -130,6 +134,7 @@ from ame.env_cfg import (
   apply_action_rate_weight,
   apply_amp_product_rewards,
   apply_foothold_stance,
+  apply_horizontal_lin_track,
 )
 from ame.mdp.sgs import ALPHANIST_SGS_PARAMS, UNIFORM_MIX_KEY
 from ame.rl_cfg import (
@@ -615,6 +620,28 @@ register_mjlab_task(
   task_id=FOOTHOLD_D30_AMPV2_PRODUCT_AR025_TASK,
   env_cfg=_ampv2_product_ar025_env_cfg(),
   play_env_cfg=_ampv2_product_ar025_env_cfg(play=True),
+  rl_cfg=ampv2_product_double_critic_ppo_runner_cfg(),
+)
+
+
+FOOTHOLD_D30_AMPV2_PRODUCT_AR025_HTRACK_TASK = (
+  "Ame-Mjlab-Gap-Edge-AlphaNIST-AngW4Z-Contact-FootholdD30-AMPv2-Product-AR025-HTrack-Velocity-Rough-G1"
+)
+
+
+def _ampv2_product_ar025_htrack_env_cfg(play: bool = False):
+  """The AR025 env with only ``track_linear_velocity`` (the k_lin of the AMP
+  product) made horizontal-only in the root yaw frame (no vertical velocity)
+  and tighter (k = 1/3 at 0.3 m/s); nothing else changes."""
+  cfg = _ampv2_product_ar025_env_cfg(play=play)
+  apply_horizontal_lin_track(cfg)
+  return cfg
+
+
+register_mjlab_task(
+  task_id=FOOTHOLD_D30_AMPV2_PRODUCT_AR025_HTRACK_TASK,
+  env_cfg=_ampv2_product_ar025_htrack_env_cfg(),
+  play_env_cfg=_ampv2_product_ar025_htrack_env_cfg(play=True),
   rl_cfg=ampv2_product_double_critic_ppo_runner_cfg(),
 )
 

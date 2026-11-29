@@ -653,6 +653,25 @@ def apply_foothold_stance(cfg: Any) -> None:
   cfg.rewards["foothold_stance"] = foothold_stance_reward_cfg(weight=weight)
 
 
+HTRACK_LIN_STD = 0.3 / math.sqrt(math.log(3.0))
+"""Std of the horizontal linear-velocity kernel exp(-e^2 / std^2): 1/3 at e = 0.3 m/s (~0.286)."""
+
+
+def apply_horizontal_lin_track(cfg: Any, std: float = HTRACK_LIN_STD) -> None:
+  """``track_linear_velocity`` -> horizontal-only, tighter kernel: mjlab's term
+  (root-link body frame, exp(-(|e_xy|^2 + v_z^2) / 0.5^2)) becomes
+  :func:`ame.mdp.rewards.track_lin_vel_xy_yaw_frame_exp` on the root link
+  (velocity in the root's yaw frame, x / y only: no vertical component) with
+  ``std`` (default: k = 1/3 at 0.3 m/s error).  Name and weight are kept, so
+  the AMP product (``amp_product_task_terms``) uses it unchanged; every other
+  term is untouched."""
+  term = cfg.rewards["track_linear_velocity"]
+  if term.func is not mjlab_track_linear_velocity:
+    raise ValueError("track_linear_velocity is not mjlab's track_linear_velocity")
+  term.func = ame_rew.track_lin_vel_xy_yaw_frame_exp
+  term.params = {"command_name": term.params["command_name"], "std": std}
+
+
 def ame_gap_foothold_v2_env_cfg(
   play: bool = False, **flags: Any
 ) -> ManagerBasedRlEnvCfg:
@@ -869,6 +888,8 @@ __all__ = [
   "apply_foot_sole_scan",
   "apply_foothold",
   "apply_foothold_stance",
+  "apply_horizontal_lin_track",
+  "HTRACK_LIN_STD",
   "apply_foothold_v2_progress",
   "apply_goal_success",
   "apply_goal_task",

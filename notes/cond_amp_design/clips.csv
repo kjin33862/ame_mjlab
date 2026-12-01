@@ -1,0 +1,62 @@
+clip,source,mirror,duration_s,mean_vx,mean_vy,mean_wz,group_seconds,nearest_rule_windows,trim_frames_start_end_total
+arc_jog_left_loop_002__A029,amp17,False,6.9,1.708,-0.178,1.03,"{""standing"": 0.12, ""slow_forward"": 0.34, ""walk"": 0.08, ""arc"": 6.34}",0,
+arc_walk_left_loop_001__A029,amp17,False,12.42,1.033,-0.071,0.595,"{""standing"": 0.18, ""slow_forward"": 0.4, ""arc"": 11.82}",0,
+idle_turn_270_001__A048,amp17,False,5.96,0.002,0.008,-0.248,"{""standing"": 5.94}",0,
+idle_turn_360_001__A047,amp17,False,7.42,0.007,0.014,-0.42,"{""standing"": 6.8, ""sideways"": 0.6}",53,
+jog_arc_cw_loop_004__A045,amp17,False,8.86,1.322,0.001,-0.759,"{""standing"": 1.32, ""slow_forward"": 0.52, ""walk"": 0.12, ""arc"": 6.88}",0,
+jog_backward_loop_002__A022,amp17,False,5.74,-0.924,0.048,-0.003,"{""standing"": 0.9, ""backward"": 4.82}",0,
+jog_backward_loop_003__A023,amp17,False,5.7,-1.085,-0.04,0.017,"{""standing"": 0.64, ""backward"": 5.04}",0,
+jog_forward_loop_003__A021,amp17,False,8.02,0.934,-0.032,0.001,"{""standing"": 3.14, ""slow_forward"": 0.86, ""walk"": 0.46, ""jog"": 3.54}",0,
+jog_forward_loop_003__A022,amp17,False,5.72,1.064,0.068,0.003,"{""standing"": 0.6, ""slow_forward"": 1.06, ""walk"": 0.66, ""jog"": 3.38}",0,
+step_rotate_idle_000_002__A026,amp17,False,5.2,-0.003,-0.001,-0.002,"{""standing"": 5.18}",0,
+walk_arc_cw_loop_002__A046,amp17,False,5.82,0.783,-0.026,-0.496,"{""walk"": 0.38, ""arc"": 5.42}",0,
+walk_backward_loop_001__A022,amp17,False,10.4,-0.586,0.001,-0.002,"{""standing"": 0.48, ""backward"": 9.9}",0,
+walk_backward_loop_001__A024,amp17,False,14.58,-0.497,-0.031,0.006,"{""standing"": 3.54, ""backward"": 11.02}",0,
+walk_forward_loop_002__A022,amp17,False,9.1,0.634,0.045,-0.0,"{""standing"": 1.22, ""slow_forward"": 1.42, ""walk"": 4.84, ""jog"": 1.6}",0,
+walk_forward_loop_002__A024,amp17,False,9.64,0.744,0.012,0.001,"{""standing"": 1.4, ""slow_forward"": 1.32, ""walk"": 1.16, ""jog"": 5.62, ""arc"": 0.12}",0,
+walk_sideway_left_loop_002__A021,amp17,False,14.26,-0.042,0.537,-0.002,"{""standing"": 3.64, ""sideways"": 10.46, ""backward"": 0.14}",7,
+walk_sideway_right_loop_001__A022,amp17,False,12.6,-0.041,-0.47,0.004,"{""standing"": 1.92, ""sideways"": 9.44, ""backward"": 1.22}",9,
+walk_ff_loop_180_R_slow_001__A443,bones_slow_walk,False,8.02,0.514,-0.053,-0.01,"{""slow_forward"": 3.46, ""walk"": 4.54}",0,
+walk_ff_loop_180_R_slow_001__A444,bones_slow_walk,False,8.02,0.479,-0.017,0.015,"{""slow_forward"": 4.72, ""walk"": 3.28}",0,
+walk_ff_loop_180_R_slow_001__A445,bones_slow_walk,False,8.02,0.459,-0.017,-0.022,"{""slow_forward"": 7.88, ""arc"": 0.12}",0,
+walk_ff_loop_180_R_slow_001__A446,bones_slow_walk,False,8.02,0.489,-0.011,0.016,"{""slow_forward"": 3.88, ""walk"": 4.12}",0,
+walk_ff_loop_180_R_very_slow_001__A443,bones_slow_walk,False,9.4,0.54,-0.037,0.004,"{""slow_forward"": 0.96, ""walk"": 8.14, ""arc"": 0.28}",0,
+walk_ff_loop_180_R_very_slow_001__A444,bones_slow_walk,False,9.4,0.435,-0.022,-0.004,"{""slow_forward"": 9.12, ""walk"": 0.26}",0,
+walk_ff_loop_180_R_very_slow_001__A445,bones_slow_walk,False,9.4,0.419,-0.018,-0.006,"{""standing"": 0.58, ""slow_forward"": 8.4, ""walk"": 0.3, ""arc"": 0.1}",0,
+walk_ff_loop_180_R_very_slow_001__A446,bones_slow_walk,False,9.4,0.445,-0.005,0.011,"{""slow_forward"": 9.26, ""arc"": 0.12}",0,
+walk_ff_start_180_R_slow_001__A443,bones_slow_walk,False,9.78,0.264,-0.004,-0.012,"{""standing"": 1.48, ""slow_forward"": 7.48, ""arc"": 0.8}",0,
+walk_ff_start_180_R_slow_001__A444,bones_slow_walk,False,8.92,0.4,0.003,0.005,"{""standing"": 0.22, ""slow_forward"": 8.68}",0,
+stairs_climbing_jog_up_start_R_001__A300,bones_stairs,False,3.26,0.476,0.013,-0.002,"{""stairs_up"": 3.24}",0,"[0, 163, 163]"
+stairs_climbing_jog_up_start_R_002__A300,bones_stairs,False,3.52,0.509,-0.014,0.192,"{""stairs_up"": 3.5}",0,"[0, 176, 176]"
+stairs_climbing_jog_up_start_R_003__A300,bones_stairs,False,3.52,0.552,0.027,-0.021,"{""stairs_up"": 3.5}",0,"[57, 233, 233]"
+stairs_climbing_jog_up_start_R_101__A301,bones_stairs,False,3.44,0.525,-0.013,0.024,"{""stairs_up"": 3.42}",0,"[0, 172, 172]"
+stairs_climbing_jog_up_start_R_102__A301,bones_stairs,False,3.6,0.526,-0.02,0.021,"{""stairs_up"": 3.58}",0,"[0, 180, 180]"
+stairs_climbing_jog_up_start_R_103__A301,bones_stairs,False,3.44,0.525,-0.009,0.042,"{""stairs_up"": 3.42}",0,"[0, 172, 172]"
+stairs_climbing_up_start_R_001__A300,bones_stairs,False,5.98,0.282,0.003,-0.001,"{""stairs_up"": 5.96}",0,"[0, 299, 299]"
+stairs_climbing_up_start_R_002__A300,bones_stairs,False,6.28,0.265,0.007,-0.011,"{""stairs_up"": 6.26}",0,"[0, 314, 314]"
+stairs_climbing_up_start_R_003__A300,bones_stairs,False,5.66,0.267,-0.007,-0.003,"{""stairs_up"": 5.64}",0,"[0, 283, 283]"
+stairs_climbing_up_start_R_101__A301,bones_stairs,False,4.88,0.344,-0.001,0.024,"{""stairs_up"": 4.86}",0,"[0, 244, 244]"
+stairs_climbing_up_start_R_102__A301,bones_stairs,False,4.76,0.357,0.017,0.023,"{""stairs_up"": 4.74}",0,"[0, 238, 238]"
+stairs_climbing_up_start_R_103__A301,bones_stairs,False,4.6,0.376,0.017,0.049,"{""stairs_up"": 4.58}",0,"[0, 230, 230]"
+stairs_climbing_down_loop_R_001__A300,bones_stairs,False,6.16,0.312,-0.003,-0.003,"{""stairs_down"": 6.14}",0,"[0, 308, 308]"
+stairs_climbing_down_loop_R_002__A300,bones_stairs,False,5.74,0.355,0.001,0.006,"{""stairs_down"": 5.72}",0,"[0, 287, 287]"
+stairs_climbing_down_loop_R_102__A301,bones_stairs,False,4.94,0.419,-0.006,0.008,"{""stairs_down"": 4.92}",0,"[0, 247, 247]"
+stairs_climbing_down_loop_R_104__A301,bones_stairs,False,4.6,0.494,-0.009,-0.0,"{""stairs_down"": 4.58}",0,"[0, 230, 230]"
+stairs_climbing_down_stop_R_001__A300,bones_stairs,False,3.84,0.265,0.003,-0.016,"{""stairs_down"": 3.82}",0,"[0, 192, 192]"
+stairs_climbing_down_stop_R_002__A300,bones_stairs,False,5.44,0.19,0.01,-0.087,"{""stairs_down"": 5.42}",0,"[0, 272, 272]"
+stairs_climbing_down_stop_R_003__A300,bones_stairs,False,3.84,0.248,0.01,-0.014,"{""stairs_down"": 3.82}",0,"[0, 192, 192]"
+stairs_climbing_down_stop_R_101__A301,bones_stairs,False,3.28,0.345,-0.007,0.02,"{""stairs_down"": 3.26}",0,"[0, 164, 203]"
+stairs_climbing_down_stop_R_102__A301,bones_stairs,False,2.9,0.405,0.002,0.027,"{""stairs_down"": 2.88}",0,"[0, 145, 197]"
+stairs_climbing_down_stop_R_103__A301,bones_stairs,False,2.88,0.36,0.001,0.009,"{""stairs_down"": 2.86}",0,"[0, 144, 181]"
+stairs_climbing_jog_down_loop_R_001__A300,bones_stairs,False,3.76,0.534,0.017,0.019,"{""stairs_down"": 3.74}",0,"[0, 188, 220]"
+stairs_climbing_jog_down_loop_R_002__A300,bones_stairs,False,3.02,0.61,0.003,0.011,"{""stairs_down"": 3.0}",0,"[0, 151, 151]"
+stairs_climbing_jog_down_loop_R_003__A300,bones_stairs,False,3.06,0.607,0.004,0.029,"{""stairs_down"": 3.04}",0,"[0, 153, 153]"
+stairs_climbing_jog_down_loop_R_102__A301,bones_stairs,False,3.66,0.581,0.013,-0.022,"{""stairs_down"": 3.64}",0,"[0, 183, 183]"
+stairs_climbing_jog_down_loop_R_103__A301,bones_stairs,False,3.06,0.648,-0.022,0.043,"{""stairs_down"": 3.04}",0,"[0, 153, 153]"
+stairs_climbing_jog_down_loop_R_104__A301,bones_stairs,False,3.02,0.636,0.014,0.069,"{""stairs_down"": 3.0}",0,"[0, 151, 151]"
+stairs_climbing_jog_down_stop_R_001__A300,bones_stairs,False,2.42,0.472,0.024,0.027,"{""stairs_down"": 2.4}",0,"[0, 121, 147]"
+stairs_climbing_jog_down_stop_R_002__A300,bones_stairs,False,2.92,0.409,0.008,0.034,"{""stairs_down"": 2.9}",0,"[0, 146, 146]"
+stairs_climbing_jog_down_stop_R_003__A300,bones_stairs,False,2.86,0.445,0.009,-0.007,"{""stairs_down"": 2.84}",0,"[0, 143, 143]"
+stairs_climbing_jog_down_stop_R_101__A301,bones_stairs,False,3.7,0.362,-0.013,0.057,"{""stairs_down"": 3.68}",0,"[0, 185, 185]"
+stairs_climbing_jog_down_stop_R_102__A301,bones_stairs,False,3.5,0.439,-0.004,-0.015,"{""stairs_down"": 3.48}",0,"[0, 175, 225]"
+stairs_climbing_jog_down_stop_R_103__A301,bones_stairs,False,2.92,0.473,0.008,-0.028,"{""stairs_down"": 2.9}",0,"[0, 146, 194]"

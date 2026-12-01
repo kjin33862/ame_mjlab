@@ -1,0 +1,211 @@
+{
+ "ember30": {
+  "slip_cm": [
+   2.48,
+   3.23,
+   4.82
+  ],
+  "taps_per_min": [
+   22.15,
+   46.75,
+   77.28
+  ],
+  "pops_per_min": [
+   0.0,
+   22.09,
+   41.04
+  ],
+  "stance_sole_pitch_deg_median": [
+   9.06,
+   11.9,
+   14.6
+  ],
+  "stance_toe_z_cm_median": [
+   -2.69,
+   -1.78,
+   -0.65
+  ],
+  "stance_heel_z_cm_median": [
+   2.07,
+   2.62,
+   3.13
+  ],
+  "lowest_sole_point_z_cm_min": [
+   -5.73,
+   -5.06,
+   -4.05
+  ],
+  "mean_speed_mps": [
+   0.38,
+   0.42,
+   0.48
+  ],
+  "clips_with_0_pops": 32,
+  "clips_slip_le_2.5": 29,
+  "clips_taps_le_1_per_clip": 19
+ },
+ "ember50": {
+  "slip_cm": [
+   2.82,
+   3.43,
+   5.1
+  ],
+  "taps_per_min": [
+   22.22,
+   40.36,
+   73.3
+  ],
+  "pops_per_min": [
+   0.0,
+   0.0,
+   10.02
+  ],
+  "stance_sole_pitch_deg_median": [
+   9.02,
+   11.89,
+   14.63
+  ],
+  "stance_toe_z_cm_median": [
+   -2.69,
+   -1.79,
+   -0.7
+  ],
+  "stance_heel_z_cm_median": [
+   2.08,
+   2.6,
+   3.1
+  ],
+  "lowest_sole_point_z_cm_min": [
+   -5.73,
+   -5.04,
+   -4.12
+  ],
+  "mean_speed_mps": [
+   0.38,
+   0.43,
+   0.48
+  ],
+  "clips_with_0_pops": 78,
+  "clips_slip_le_2.5": 19,
+  "clips_taps_le_1_per_clip": 20
+ },
+ "fleaven100": {
+  "slip_cm": [
+   3.48,
+   4.02,
+   4.72
+  ],
+  "taps_per_min": [
+   0.0,
+   12.42,
+   39.22
+  ],
+  "pops_per_min": [
+   0.0,
+   0.0,
+   10.53
+  ],
+  "stance_sole_pitch_deg_median": [
+   -8.38,
+   -7.23,
+   -4.4
+  ],
+  "stance_toe_z_cm_median": [
+   3.98,
+   4.38,
+   4.93
+  ],
+  "stance_heel_z_cm_median": [
+   1.57,
+   1.97,
+   2.55
+  ],
+  "lowest_sole_point_z_cm_min": [
+   -0.53,
+   0.24,
+   0.93
+  ],
+  "mean_speed_mps": [
+   0.42,
+   0.46,
+   0.52
+  ],
+  "clips_with_0_pops": 78,
+  "clips_slip_le_2.5": 12,
+  "clips_taps_le_1_per_clip": 63
+ },
+ "fleaven50": {
+  "slip_cm": [
+   3.56,
+   4.06,
+   4.79
+  ],
+  "taps_per_min": [
+   0.0,
+   11.28,
+   26.14
+  ],
+  "pops_per_min": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "stance_sole_pitch_deg_median": [
+   -8.27,
+   -7.2,
+   -4.35
+  ],
+  "stance_toe_z_cm_median": [
+   3.97,
+   4.39,
+   4.92
+  ],
+  "stance_heel_z_cm_median": [
+   1.57,
+   2.0,
+   2.57
+  ],
+  "lowest_sole_point_z_cm_min": [
+   -0.53,
+   0.26,
+   0.93
+  ],
+  "mean_speed_mps": [
+   0.42,
+   0.46,
+   0.53
+  ],
+  "clips_with_0_pops": 102,
+  "clips_slip_le_2.5": 7,
+  "clips_taps_le_1_per_clip": 70
+ },
+ "ember_ankle_roll_all_zero_clips": 107,
+ "ember_minus_fleaven_mean_rad_median_over_clips": {
+  "left_hip_pitch_joint": 0.165,
+  "left_hip_yaw_joint": -0.09,
+  "left_knee_joint": -0.144,
+  "left_ankle_pitch_joint": 0.343,
+  "left_ankle_roll_joint": -0.065,
+  "right_hip_pitch_joint": 0.165,
+  "right_hip_yaw_joint": 0.038,
+  "right_knee_joint": -0.131,
+  "right_ankle_pitch_joint": 0.315,
+  "right_ankle_roll_joint": -0.035,
+  "left_wrist_roll_joint": -0.148,
+  "right_wrist_roll_joint": -0.129
+ },
+ "ember_minus_fleaven_mean_rad_std_over_clips": {
+  "left_hip_pitch_joint": 0.0,
+  "left_hip_yaw_joint": 0.049,
+  "left_knee_joint": 0.04,
+  "left_ankle_pitch_joint": 0.055,
+  "left_ankle_roll_joint": 0.018,
+  "right_hip_pitch_joint": 0.0,
+  "right_hip_yaw_joint": 0.033,
+  "right_knee_joint": 0.03,
+  "right_ankle_pitch_joint": 0.054,
+  "right_ankle_roll_joint": 0.044,
+  "left_wrist_roll_joint": 0.119,
+  "right_wrist_roll_joint": 0.13
+ }
+}

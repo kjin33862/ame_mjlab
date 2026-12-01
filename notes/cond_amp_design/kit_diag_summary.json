@@ -1,0 +1,10 @@
+{
+ "native30_slip_cm": 3.23,
+ "native30_taps_per_min": 46.8,
+ "snaps_per_min": 22.1,
+ "snaps_per_min_source_npz": 21.3,
+ "lerp50_slip_cm": 3.43,
+ "lerp50_taps_per_min": 40.4,
+ "filt50_slip_cm": 4.15,
+ "filt50_taps_per_min": 31.0
+}

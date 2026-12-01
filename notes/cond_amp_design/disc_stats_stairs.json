@@ -1,0 +1,52 @@
+{
+ "source": "bones_stairs",
+ "frames": 13446,
+ "ref_frames": 14834,
+ "dims": 195,
+ "features_abs_z_gt_3": [],
+ "top10_abs_z": [
+  {
+   "feature": "ori/left_shoulder_roll_link/5",
+   "z": 1.15
+  },
+  {
+   "feature": "ori/right_shoulder_roll_link/5",
+   "z": -1.15
+  },
+  {
+   "feature": "pos/right_elbow_link/1",
+   "z": -1.09
+  },
+  {
+   "feature": "pos/left_elbow_link/1",
+   "z": 1.09
+  },
+  {
+   "feature": "pos/right_knee_link/2",
+   "z": 0.94
+  },
+  {
+   "feature": "pos/left_knee_link/2",
+   "z": 0.94
+  },
+  {
+   "feature": "ori/right_hip_roll_link/0",
+   "z": -0.94
+  },
+  {
+   "feature": "ori/left_hip_roll_link/0",
+   "z": -0.94
+  },
+  {
+   "feature": "ori/right_shoulder_roll_link/3",
+   "z": -0.92
+  },
+  {
+   "feature": "ori/left_shoulder_roll_link/3",
+   "z": -0.92
+  }
+ ],
+ "median_abs_z": 0.095,
+ "share_frames_any_feature_beyond_3std": 0.572,
+ "same_for_17_itself": 0.417
+}

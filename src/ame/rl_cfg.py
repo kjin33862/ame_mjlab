@@ -309,6 +309,27 @@ def ampv2_product_fh10stance_double_critic_ppo_runner_cfg() -> RslRlOnPolicyRunn
   return cfg
 
 
+@dataclass
+class CondAmpV2ProductDoubleCriticPpoCfg(AmpV2ProductDoubleCriticPpoCfg):
+  """:class:`ame.cond_amp.CondAmpV2ProductDoubleCriticPPO`: AMPv2-Product (every
+  AR025 setting unchanged) with one discriminator conditioned on the routed
+  motion groups and the grouped expert data in ``condamp_data_dir``."""
+
+  condamp_data_dir: str = "~/ref/amp_groups"
+  condamp_command_name: str = "twist"
+  class_name: str = "ame.cond_amp:CondAmpV2ProductDoubleCriticPPO"
+
+
+def condamp_v2_product_double_critic_ppo_runner_cfg() -> RslRlOnPolicyRunnerCfg:
+  """:func:`ampv2_product_double_critic_ppo_runner_cfg` (AR025's) with the
+  conditioned AMP algorithm; nothing else changes."""
+  cfg = ampv2_product_double_critic_ppo_runner_cfg()
+  alg = dataclasses.asdict(cfg.algorithm)
+  alg.pop("class_name")
+  cfg.algorithm = CondAmpV2ProductDoubleCriticPpoCfg(**alg)
+  return cfg
+
+
 def ame_ppo_runner_cfg() -> RslRlOnPolicyRunnerCfg:
   return RslRlOnPolicyRunnerCfg(
     actor=AmeModelCfg(
@@ -361,6 +382,8 @@ __all__ = [
   "AmpDoubleCriticPpoCfg",
   "AmpV2DoubleCriticPpoCfg",
   "AmpV2ProductDoubleCriticPpoCfg",
+  "CondAmpV2ProductDoubleCriticPpoCfg",
+  "condamp_v2_product_double_critic_ppo_runner_cfg",
   "amp_double_critic_ppo_runner_cfg",
   "amp_foothold_v2_double_critic_ppo_runner_cfg",
   "amp_runner_cfg",

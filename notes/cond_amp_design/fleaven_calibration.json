@@ -1,0 +1,32 @@
+{
+ "amp17": {
+  "n": 17,
+  "slip_med": 1.4,
+  "slip_p90": 2.02,
+  "slip_max": 2.46,
+  "taps_med": 0,
+  "taps_max": 2,
+  "pops_max": 0,
+  "pass_rule_slip2_taps1_pops0": 14
+ },
+ "bones_slow_walk": {
+  "n": 10,
+  "slip_med": 2.09,
+  "slip_p90": 2.44,
+  "slip_max": 2.84,
+  "taps_med": 0,
+  "taps_max": 5,
+  "pops_max": 0,
+  "pass_rule_slip2_taps1_pops0": 3
+ },
+ "bones_stairs": {
+  "n": 34,
+  "slip_med": 1.12,
+  "slip_p90": 1.57,
+  "slip_max": 1.79,
+  "taps_med": 0,
+  "taps_max": 6,
+  "pops_max": 0,
+  "pass_rule_slip2_taps1_pops0": 28
+ }
+}

@@ -1,0 +1,52 @@
+{
+ "source": "kit_step_over_gap",
+ "frames": 488,
+ "ref_frames": 14834,
+ "dims": 195,
+ "features_abs_z_gt_3": [],
+ "top10_abs_z": [
+  {
+   "feature": "pos/pelvis/0",
+   "z": -1.92
+  },
+  {
+   "feature": "ori/pelvis/4",
+   "z": -1.8
+  },
+  {
+   "feature": "pos/right_wrist_yaw_link/0",
+   "z": -1.43
+  },
+  {
+   "feature": "pos/left_wrist_yaw_link/0",
+   "z": -1.43
+  },
+  {
+   "feature": "pos/pelvis/2",
+   "z": -1.27
+  },
+  {
+   "feature": "pos/right_hip_roll_link/0",
+   "z": -1.15
+  },
+  {
+   "feature": "pos/left_hip_roll_link/0",
+   "z": -1.15
+  },
+  {
+   "feature": "ori/left_elbow_link/0",
+   "z": -1.1
+  },
+  {
+   "feature": "ori/right_elbow_link/0",
+   "z": -1.1
+  },
+  {
+   "feature": "pos/right_wrist_yaw_link/1",
+   "z": -1.02
+  }
+ ],
+ "median_abs_z": 0.192,
+ "share_frames_any_feature_beyond_3std": 0.27,
+ "same_for_17_itself": 0.417
+}

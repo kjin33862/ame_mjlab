@@ -1,0 +1,98 @@
+{
+ "gap": {
+  "rule": "clips, minutes incl. mirrors",
+  "total": 107,
+  "slip2 taps1 fwd0.9 (rule)": [
+   0,
+   0.0
+  ],
+  "slip2.5 taps1 fwd0.9": [
+   0,
+   0.0
+  ],
+  "slip2.5 taps2 fwd0.8": [
+   1,
+   0.14
+  ],
+  "slip3 taps2 fwd0.8": [
+   3,
+   0.44
+  ],
+  "slip3 taps3 fwd0.8": [
+   5,
+   0.73
+  ]
+ },
+ "upstairs": {
+  "rule": "clips, minutes incl. mirrors",
+  "total": 82,
+  "slip2 taps1 fwd0.9 (rule)": [
+   0,
+   0.0
+  ],
+  "slip2.5 taps1 fwd0.9": [
+   1,
+   0.13
+  ],
+  "slip2.5 taps2 fwd0.8": [
+   5,
+   0.74
+  ],
+  "slip3 taps2 fwd0.8": [
+   8,
+   1.14
+  ],
+  "slip3 taps3 fwd0.8": [
+   13,
+   1.94
+  ]
+ },
+ "downstairs": {
+  "rule": "clips, minutes incl. mirrors",
+  "total": 71,
+  "slip2 taps1 fwd0.9 (rule)": [
+   0,
+   0.0
+  ],
+  "slip2.5 taps1 fwd0.9": [
+   0,
+   0.0
+  ],
+  "slip2.5 taps2 fwd0.8": [
+   0,
+   0.0
+  ],
+  "slip3 taps2 fwd0.8": [
+   3,
+   0.43
+  ],
+  "slip3 taps3 fwd0.8": [
+   5,
+   0.7
+  ]
+ },
+ "upstairs_downstairs": {
+  "rule": "clips, minutes incl. mirrors",
+  "total": 34,
+  "slip2 taps1 fwd0.9 (rule)": [
+   0,
+   0.0
+  ],
+  "slip2.5 taps1 fwd0.9": [
+   0,
+   0.0
+  ],
+  "slip2.5 taps2 fwd0.8": [
+   0,
+   0.0
+  ],
+  "slip3 taps2 fwd0.8": [
+   0,
+   0.0
+  ],
+  "slip3 taps3 fwd0.8": [
+   0,
+   0.0
+  ]
+ }
+}

@@ -72,6 +72,7 @@ Branch `condamp-h-goal`, started from `condamp-h-turn` (631eb87).
 - Smoke, AMP off, 16 envs, 5 iterations, RTX 5060 laptop: both tasks finish, no NaN.
 - AMP on, no policy training: 24 steps and 1 discriminator update on the 17 old clips (three given made-up terrain labels). Runs; every group had data. It does not show that the real data is good enough.
 - Eval (`ame-tools/eval_watcher/eval_goal.py`, not part of this repo): runs on all three courses with an untrained policy (0/10 each, it falls at once). With the goal moved to 0.3 m from the start, 9/10 succeed; the other one started 0.529 m away (outside the 0.5 m limit) and fell.
+- Eval time limit: 30 s on every course (training episodes: 16 s). The goal stays at the end of the course; the stones goal is 8.85 m away. At 0.3 m/s, the slowest speed the move-to-goal reward pays for, getting within 0.5 m takes 28 s (28.5 s from the farthest random start). `--seconds` changes it.
 
 ## Unsure
 

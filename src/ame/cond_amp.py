@@ -108,8 +108,6 @@ class GroupedMotionData:
       d = np.load(data_dir / r["file"])
       if int(d["fps"][0]) != 50:
         raise ValueError(f"{r['clip']}: fps {d['fps']} != 50")
-      if list(d["group_names"]) != list(groups):
-        raise ValueError(f"{r['clip']}: group names {list(d['group_names'])} != {list(groups)}")
       pos, quat, lin, ang = (
         torch.tensor(d[k], dtype=torch.float32)
         for k in ("body_pos_w", "body_quat_w", "body_lin_vel_w", "body_ang_vel_w")
@@ -120,7 +118,7 @@ class GroupedMotionData:
         pos[:, body_ids], quat[:, body_ids], lin[:, body_ids], ang[:, body_ids],
         pos[:, anchor], quat[:, anchor],
       )
-      labels = d["labels"].astype(np.int64)
+      labels = self.clip_labels(r["clip"], d, names)
       if len(labels) != len(obs) - 1:
         raise ValueError(f"{r['clip']}: {len(labels)} labels for {len(obs)} frames")
       for g in range(len(groups)):
@@ -136,6 +134,13 @@ class GroupedMotionData:
     self.available = self.group_counts > 0
     self.dim = self.frames.shape[1]
     self.device = device
+
+  def clip_labels(self, clip: str, d, body_names: list[str]) -> np.ndarray:
+    """Group index per transition of one clip (here: as stored in the dataset)."""
+    del body_names
+    if list(d["group_names"]) != list(self.groups):
+      raise ValueError(f"{clip}: group names {list(d['group_names'])} != {list(self.groups)}")
+    return d["labels"].astype(np.int64)
 
   def seconds(self) -> dict[str, float]:
     return {g: float(self.group_counts[i]) / 50.0 for i, g in enumerate(self.groups)}
@@ -237,10 +242,7 @@ class CondAmpV2ProductDoubleCriticPPO(AmpV2ProductDoubleCriticPPO):
     super().bind_reward_groups(env)
     unwrapped = getattr(env, "unwrapped", env)
     self._env = unwrapped
-    self.gmotion = GroupedMotionData(
-      resolve_data_dir(self.condamp_data_dir), list(self._robot.body_names),
-      self.amp_body_names, self.amp_anchor_name, self.device, self.rules.groups,
-    )
+    self.gmotion = self.load_grouped_motion()
     if self.gmotion.dim != self.amp_buffer.states.shape[1]:
       raise ValueError(f"AMP dim {self.gmotion.dim} != {self.amp_buffer.states.shape[1]}")
     gi = self.rules.group_index
@@ -249,6 +251,12 @@ class CondAmpV2ProductDoubleCriticPPO(AmpV2ProductDoubleCriticPPO):
       raise ValueError(f"command groups without expert windows: {missing}")
     self.tile_group = self.tile_groups_of(unwrapped, self.rules).to(self.device)
     unwrapped.command_manager.get_command(self.condamp_command_name)  # fail early on a wrong name
+
+  def load_grouped_motion(self) -> GroupedMotionData:
+    return GroupedMotionData(
+      resolve_data_dir(self.condamp_data_dir), list(self._robot.body_names),
+      self.amp_body_names, self.amp_anchor_name, self.device, self.rules.groups,
+    )
 
   @staticmethod
   def tile_groups_of(env, rules: GroupRules = RULES["v1"]) -> torch.Tensor:

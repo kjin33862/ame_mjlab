@@ -91,6 +91,11 @@ from ame.mdp.goal import (
   time_left,
   velocity_stagnation,
 )
+from ame.mdp.goal_reach import (
+  GoalDistanceCommandCfg,
+  goal_obs_encoded,
+  terrain_levels_goal,
+)
 from ame.mdp.metrics import (
   command_speed,
   edge_distance,
@@ -618,6 +623,47 @@ def apply_goal_success(cfg: Any) -> None:
   }
 
 
+GOAL_DOWN_DISTANCE = 2.4
+"""Demotion distance, m: AME-2's 4.0 m scaled by 3.5 / 5.8, our farthest goal over
+theirs.  At 4.0 m a robot that never moves would (almost) never be demoted here."""
+
+
+def apply_goal_reach_condamp(cfg: Any, sinusoidal: bool = False, num_freqs: int = 4) -> None:
+  """The velocity CondAMP env -> goal reaching (notes/goal_reach_design.md):
+  :func:`apply_goal_task`, goals growing from near to far, and AME-2's terrain
+  ladder in place of SGS.  ``sinusoidal`` encodes the goal observation (actor and
+  critic) with ``num_freqs`` frequencies."""
+  apply_goal_task(cfg)
+  cfg.commands[GOAL_COMMAND] = GoalDistanceCommandCfg()
+  if sinusoidal:
+    for group in ("actor", "critic"):
+      term = cfg.observations[group].terms["command"]
+      term.func = goal_obs_encoded
+      term.params = {**term.params, "num_freqs": int(num_freqs)}
+  old = cfg.curriculum["terrain_levels"]
+  cfg.curriculum["terrain_levels"] = CurriculumTermCfg(
+    func=terrain_levels_goal,
+    params={
+      "command_name": GOAL_COMMAND,
+      "floor": old.params["floor"],
+      "hold_steps": old.params.get("hold_steps", 0),
+      "reach_distance": 0.5,
+      "reach_time_left": 4.0,
+      "ema_threshold": 0.5,
+      "down_distance": GOAL_DOWN_DISTANCE,
+    },
+  )
+
+
+def apply_goal_play(cfg: Any) -> None:
+  """Play settings of a goal task built on the training board."""
+  cfg.scene.num_envs = 32
+  cfg.curriculum.pop("terrain_levels", None)
+  cfg.events.pop("push_robot", None)
+  for group in cfg.observations.values():
+    group.enable_corruption = False
+
+
 def ame_gap_ar_stag_env_cfg(play: bool = False, **flags: Any) -> ManagerBasedRlEnvCfg:
   """:func:`ame_gap_env_cfg` with ``action_rate_l2`` at ``GOAL_ACTION_RATE``
   and the velocity ``stagnation`` termination; nothing else changes."""
@@ -864,7 +910,10 @@ __all__ = [
   "EDGE_DISTANCE",
   "GAP_CURRICULUM",
   "GOAL_ACTION_RATE",
+  "GOAL_DOWN_DISTANCE",
   "GOAL_EPISODE_S",
+  "apply_goal_play",
+  "apply_goal_reach_condamp",
   "GOAL_REWARDS",
   "GOAL_TERMINATION_PENALTY",
   "NUM_ENVS",

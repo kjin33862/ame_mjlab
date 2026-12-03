@@ -261,7 +261,47 @@ def mirror_obs_actions_goal(
   return out_obs, out_actions
 
 
+GOAL_ENC_WIDTH = 6
+"""Width added to the goal observation per sinusoidal frequency."""
+GOAL_ENC_SIGN = (1.0, -1.0, 1.0, 1.0, -1.0, 1.0)
+"""Mirror signs of one frequency block (:func:`ame.mdp.goal_reach.encode_goal`):
+``sin(wx), sin(wy), cos(wx), cos(wy), sin(he), cos(he)``."""
+
+
+def mirror_obs_actions_goal_enc(
+  env: Any, obs: TensorDict | None = None, actions: torch.Tensor | None = None
+) -> tuple[TensorDict | None, torch.Tensor | None]:
+  """:func:`mirror_obs_actions_goal` for a goal observation that may carry the
+  sinusoidal encoding; the number of frequencies is read from the actor's width
+  (none: exactly :func:`mirror_obs_actions_goal`)."""
+  if obs is None:
+    return mirror_obs_actions_goal(env, None, actions)
+  extra = obs["actor"].shape[1] - (PROPRIO_CORE - 3) - len(GOAL_COMMAND_SIGN)
+  if extra < 0 or extra % GOAL_ENC_WIDTH:
+    raise ValueError(f"actor group of width {obs['actor'].shape[1]}: no goal layout")
+  if extra == 0:
+    return mirror_obs_actions_goal(env, obs, actions)
+  sign = GOAL_COMMAND_SIGN + GOAL_ENC_SIGN * (extra // GOAL_ENC_WIDTH)
+  mirrored = {}
+  for key, value in obs.items():
+    if key == "height_map":
+      mirrored[key] = mirror_map(value)
+    else:
+      lin_vel, invariant = GOAL_GROUP_LAYOUT[key]
+      mirrored[key] = _mirror_group(
+        value, lin_vel, _tensors(value.device), sign, invariant
+      )
+  out = cast(
+    TensorDict,
+    torch.cat([obs, TensorDict(mirrored, batch_size=obs.batch_size)], dim=0),
+  )
+  return out, mirror_obs_actions_goal(env, None, actions)[1]
+
+
 __all__ = [
+  "GOAL_ENC_SIGN",
+  "GOAL_ENC_WIDTH",
+  "mirror_obs_actions_goal_enc",
   "GOAL_COMMAND_SIGN",
   "GOAL_GROUP_LAYOUT",
   "JOINT_NAMES",

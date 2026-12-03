@@ -359,6 +359,36 @@ def condamp_h_kit32_turn_runner_cfg() -> RslRlOnPolicyRunnerCfg:
   return cfg
 
 
+@dataclass
+class GoalCondAmpPpoCfg(CondAmpTurnV2ProductDoubleCriticPpoCfg):
+  """:class:`ame.goal_cond_amp.GoalCondAmpDoubleCriticPPO`: CondAMP routed by the
+  measured velocity, ``amp_style_weight * r_style`` added to group 1, no product.
+  ``amp_enabled = False`` runs without AMP and without motion data."""
+
+  condamp_rules: str = "goal"
+  condamp_command_name: str = "goal"
+  amp_product_task_terms: tuple[str, ...] = ()
+  amp_enabled: bool = True
+  amp_style_weight: float = 5.0
+  vel_window_s: float = 0.5
+  class_name: str = "ame.goal_cond_amp:GoalCondAmpDoubleCriticPPO"
+
+
+def goal_condamp_runner_cfg() -> RslRlOnPolicyRunnerCfg:
+  """:func:`condamp_h_kit32_turn_runner_cfg` (same PPO, networks, discriminator and
+  dataset) with :class:`GoalCondAmpPpoCfg` and the goal mirror."""
+  cfg = condamp_h_kit32_turn_runner_cfg()
+  alg = dataclasses.asdict(cfg.algorithm)
+  for key in ("class_name", "condamp_rules", "condamp_command_name", "amp_product_task_terms"):
+    alg.pop(key)
+  alg["symmetry_cfg"] = {
+    **alg["symmetry_cfg"],
+    "data_augmentation_func": "ame.symmetry:mirror_obs_actions_goal_enc",
+  }
+  cfg.algorithm = GoalCondAmpPpoCfg(**alg)
+  return cfg
+
+
 def ame_ppo_runner_cfg() -> RslRlOnPolicyRunnerCfg:
   return RslRlOnPolicyRunnerCfg(
     actor=AmeModelCfg(
@@ -416,6 +446,8 @@ __all__ = [
   "condamp_h_kit32_runner_cfg",
   "CondAmpTurnV2ProductDoubleCriticPpoCfg",
   "condamp_h_kit32_turn_runner_cfg",
+  "GoalCondAmpPpoCfg",
+  "goal_condamp_runner_cfg",
   "amp_double_critic_ppo_runner_cfg",
   "amp_foothold_v2_double_critic_ppo_runner_cfg",
   "amp_runner_cfg",

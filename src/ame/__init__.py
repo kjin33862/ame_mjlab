@@ -143,6 +143,8 @@ from ame.env_cfg import (
   apply_action_rate_weight,
   apply_amp_product_rewards,
   apply_foothold_stance,
+  apply_goal_play,
+  apply_goal_reach_condamp,
   apply_horizontal_lin_track,
 )
 from ame.mdp.sgs import ALPHANIST_SGS_PARAMS, UNIFORM_MIX_KEY
@@ -158,6 +160,7 @@ from ame.rl_cfg import (
   condamp_v2_product_double_critic_ppo_runner_cfg,
   delta_ppo_runner_cfg,
   double_critic_ppo_runner_cfg,
+  goal_condamp_runner_cfg,
   foothold_v2_double_critic_ppo_runner_cfg,
   goal_double_critic_ppo_runner_cfg,
 )
@@ -751,3 +754,26 @@ register_mjlab_task(
   play_env_cfg=_ampv2_product_ar025_condamp_h_turn_env_cfg(play=True),
   rl_cfg=condamp_h_kit32_turn_runner_cfg(),
 )
+
+
+GOAL_CONDAMP_TASK = "Ame-Mjlab-Gap-Contact-FootholdD30-AR025-CondAMP-KIT32-Turn-GoalReach-Rough-G1"
+GOAL_CONDAMP_SINENC_TASK = GOAL_CONDAMP_TASK.replace("GoalReach", "GoalReach-SinEnc")
+
+
+def _goal_condamp_env_cfg(play: bool = False, sinusoidal: bool = False):
+  """The CondAMP-H env turned into goal reaching (:func:`apply_goal_reach_condamp`,
+  notes/goal_reach_design.md).  Play keeps the training board (goals are per tile)."""
+  cfg = _ampv2_product_ar025_condamp_h_env_cfg(play=False)
+  apply_goal_reach_condamp(cfg, sinusoidal=sinusoidal)
+  if play:
+    apply_goal_play(cfg)
+  return cfg
+
+
+for _task, _sin in ((GOAL_CONDAMP_TASK, False), (GOAL_CONDAMP_SINENC_TASK, True)):
+  register_mjlab_task(
+    task_id=_task,
+    env_cfg=_goal_condamp_env_cfg(sinusoidal=_sin),
+    play_env_cfg=_goal_condamp_env_cfg(play=True, sinusoidal=_sin),
+    rl_cfg=goal_condamp_runner_cfg(),
+  )

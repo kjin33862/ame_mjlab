@@ -24,7 +24,9 @@ Rule sets (:data:`RULES`): ``"v1"`` is the module-level API above (``GROUPS``,
 ``command_group``, ...; every CondAMP task before CondAMP-H-KIT32-Turn).  ``"turn"``
 is identical except that ``standing`` is split by the yaw rate into ``standing``
 (``|wz| < 0.3``) and ``turn_in_place`` (``|wz| >= 0.3``), placed right after
-``standing`` in its group order.
+``standing`` in its group order.  ``"goal"`` (goal reaching, routed by the MEASURED
+velocity) is ``"turn"`` with the still region a disc, ``|v_xy| < GOAL_STILL_SPEED``
+(0.15 m/s), instead of the 0.1 m/s square; it is checked first, as in the others.
 """
 
 from __future__ import annotations
@@ -72,6 +74,7 @@ _REGIONS: dict[str, list[tuple[float, ...]]] = {
 def _nearest(
   vx: torch.Tensor, vy: torch.Tensor, wz: torch.Tensor,
   command_groups: tuple[str, ...] = COMMAND_GROUPS, regions: dict | None = None,
+  still_radius: float | None = None,
 ) -> torch.Tensor:
   """Index into ``command_groups`` (= into the rule set's groups: command groups come first)."""
   regions = _REGIONS if regions is None else regions
@@ -83,6 +86,11 @@ def _nearest(
       lo = torch.tensor(box[0::2], dtype=p.dtype, device=p.device)
       hi = torch.tensor(box[1::2], dtype=p.dtype, device=p.device)
       d = (torch.clamp(lo - p, min=0) + torch.clamp(p - hi, min=0)).norm(dim=-1)
+      if still_radius is not None and g in ("standing", "turn_in_place"):
+        # the still region is a disc in (vx, vy), not a box
+        out_xy = torch.clamp(p[..., :2].norm(dim=-1) - still_radius, min=0)
+        out_w = (torch.clamp(lo - p, min=0) + torch.clamp(p - hi, min=0))[..., 2]
+        d = torch.hypot(out_xy, out_w)
       best = d if best is None else torch.minimum(best, d)
     dists.append(best)
   return torch.stack(dists, dim=-1).argmin(dim=-1)
@@ -98,7 +106,10 @@ def _command_group(
   def assign(mask: torch.Tensor, name: str) -> None:
     idx[(idx < 0) & mask] = gi[name]
 
-  still = (ax < 0.1) & (ay < 0.1)
+  if rules.still_radius is None:
+    still = (ax < 0.1) & (ay < 0.1)
+  else:
+    still = torch.hypot(vx, vy) < rules.still_radius
   if rules.split_turn:
     assign(still & (aw < TURN_WZ), "standing")
     assign(still & (aw >= TURN_WZ), "turn_in_place")
@@ -113,9 +124,12 @@ def _command_group(
   assign(fwd & (vx >= 0.9), "jog")
   left = idx < 0
   if left.any():
-    idx[left] = _nearest(vx[left], vy[left], wz[left], rules.command_groups, rules.regions)
+    idx[left] = _nearest(vx[left], vy[left], wz[left], rules.command_groups, rules.regions, rules.still_radius)
   return idx, left
 
+
+GOAL_STILL_SPEED = 0.15
+"""Horizontal speed (m/s) below which the ``"goal"`` rule set counts as still."""
 
 TURN_WZ = 0.3
 """Yaw-rate threshold (rad/s) of the ``"turn"`` rule set's standing / turn_in_place split."""
@@ -136,6 +150,7 @@ class GroupRules:
   command_groups: tuple[str, ...]
   regions: dict = field(repr=False, hash=False, compare=False)
   split_turn: bool = False
+  still_radius: float | None = None
 
   @property
   def groups(self) -> tuple[str, ...]:
@@ -161,6 +176,9 @@ class GroupRules:
 RULES: dict[str, GroupRules] = {
   "v1": GroupRules("v1", COMMAND_GROUPS, _REGIONS, split_turn=False),
   "turn": GroupRules("turn", COMMAND_GROUPS_TURN, _REGIONS_TURN, split_turn=True),
+  "goal": GroupRules(
+    "goal", COMMAND_GROUPS_TURN, _REGIONS_TURN, split_turn=True, still_radius=GOAL_STILL_SPEED
+  ),
 }
 
 
@@ -179,6 +197,7 @@ def terrain_group_of_tiles(tile_names: list[str]) -> list[int]:
 __all__ = [
   "COMMAND_GROUPS",
   "COMMAND_GROUPS_TURN",
+  "GOAL_STILL_SPEED",
   "GroupRules",
   "RULES",
   "TURN_WZ",

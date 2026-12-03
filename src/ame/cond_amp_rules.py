@@ -7,6 +7,7 @@ command, so a command and the expert windows it is compared with fall in the
 same cell:
 
 * ``|vx|, |vy| < 0.1``                     -> standing (any wz; turning in place included)
+  (rule set ``"turn"``: standing only for ``|wz| < 0.3``, turn_in_place for ``|wz| >= 0.3``)
 * ``|vx| < 0.15`` and ``|vy| >= 0.15``     -> sideways
 * ``vx <= -0.1``                           -> backward
 * ``vx > 0.1`` and ``|wz| >= 0.3``         -> arc (any forward speed)
@@ -18,11 +19,18 @@ Terrain: the tile type assigned to the env for the episode (not the local
 geometry): ``pyramid_stairs_inv`` (spawn in the pit, climb out) -> stairs_up,
 ``pyramid_stairs`` (spawn on the summit) -> stairs_down, ``stepping_stones`` ->
 gap; wave / random_rough / flat tiles add no group.
+
+Rule sets (:data:`RULES`): ``"v1"`` is the module-level API above (``GROUPS``,
+``command_group``, ...; every CondAMP task before CondAMP-H-KIT32-Turn).  ``"turn"``
+is identical except that ``standing`` is split by the yaw rate into ``standing``
+(``|wz| < 0.3``) and ``turn_in_place`` (``|wz| >= 0.3``), placed right after
+``standing`` in its group order.
 """
 
 from __future__ import annotations
 
 import math
+from dataclasses import dataclass, field
 
 import torch
 
@@ -61,12 +69,17 @@ _REGIONS: dict[str, list[tuple[float, ...]]] = {
 }
 
 
-def _nearest(vx: torch.Tensor, vy: torch.Tensor, wz: torch.Tensor) -> torch.Tensor:
+def _nearest(
+  vx: torch.Tensor, vy: torch.Tensor, wz: torch.Tensor,
+  command_groups: tuple[str, ...] = COMMAND_GROUPS, regions: dict | None = None,
+) -> torch.Tensor:
+  """Index into ``command_groups`` (= into the rule set's groups: command groups come first)."""
+  regions = _REGIONS if regions is None else regions
   p = torch.stack([vx, vy, wz], dim=-1)
   dists = []
-  for g in COMMAND_GROUPS:
+  for g in command_groups:
     best = None
-    for box in _REGIONS[g]:
+    for box in regions[g]:
       lo = torch.tensor(box[0::2], dtype=p.dtype, device=p.device)
       hi = torch.tensor(box[1::2], dtype=p.dtype, device=p.device)
       d = (torch.clamp(lo - p, min=0) + torch.clamp(p - hi, min=0)).norm(dim=-1)
@@ -75,18 +88,22 @@ def _nearest(vx: torch.Tensor, vy: torch.Tensor, wz: torch.Tensor) -> torch.Tens
   return torch.stack(dists, dim=-1).argmin(dim=-1)
 
 
-def command_group(
-  vx: torch.Tensor, vy: torch.Tensor, wz: torch.Tensor
+def _command_group(
+  vx: torch.Tensor, vy: torch.Tensor, wz: torch.Tensor, rules: "GroupRules"
 ) -> tuple[torch.Tensor, torch.Tensor]:
-  """``[B]`` heading-frame velocities -> ``(group index [B] (into GROUPS), used_nearest [B] bool)``."""
   ax, ay, aw = vx.abs(), vy.abs(), wz.abs()
+  gi = rules.group_index
   idx = torch.full(vx.shape, -1, dtype=torch.long, device=vx.device)
 
   def assign(mask: torch.Tensor, name: str) -> None:
-    idx[(idx < 0) & mask] = GROUP_INDEX[name]
+    idx[(idx < 0) & mask] = gi[name]
 
   still = (ax < 0.1) & (ay < 0.1)
-  assign(still, "standing")
+  if rules.split_turn:
+    assign(still & (aw < TURN_WZ), "standing")
+    assign(still & (aw >= TURN_WZ), "turn_in_place")
+  else:
+    assign(still, "standing")
   assign((ax < 0.15) & (ay >= 0.15), "sideways")
   assign(vx <= -0.1, "backward")
   fwd = vx > 0.1
@@ -96,8 +113,62 @@ def command_group(
   assign(fwd & (vx >= 0.9), "jog")
   left = idx < 0
   if left.any():
-    idx[left] = _nearest(vx[left], vy[left], wz[left])
+    idx[left] = _nearest(vx[left], vy[left], wz[left], rules.command_groups, rules.regions)
   return idx, left
+
+
+TURN_WZ = 0.3
+"""Yaw-rate threshold (rad/s) of the ``"turn"`` rule set's standing / turn_in_place split."""
+
+COMMAND_GROUPS_TURN = ("standing", "turn_in_place") + COMMAND_GROUPS[1:]
+_REGIONS_TURN: dict[str, list[tuple[float, ...]]] = {
+  **_REGIONS,
+  "standing": [(-0.1, 0.1, -0.1, 0.1, -TURN_WZ, TURN_WZ)],
+  "turn_in_place": [(-0.1, 0.1, -0.1, 0.1, TURN_WZ, _INF), (-0.1, 0.1, -0.1, 0.1, -_INF, -TURN_WZ)],
+}
+
+
+@dataclass(frozen=True)
+class GroupRules:
+  """One rule set: group order (command groups, then terrain groups) + the command rule."""
+
+  name: str
+  command_groups: tuple[str, ...]
+  regions: dict = field(repr=False, hash=False, compare=False)
+  split_turn: bool = False
+
+  @property
+  def groups(self) -> tuple[str, ...]:
+    return self.command_groups + TERRAIN_GROUPS
+
+  @property
+  def num_groups(self) -> int:
+    return len(self.groups)
+
+  @property
+  def group_index(self) -> dict[str, int]:
+    return {g: i for i, g in enumerate(self.groups)}
+
+  def command_group(self, vx: torch.Tensor, vy: torch.Tensor, wz: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+    """``[B]`` heading-frame velocities -> ``(group index [B] (into self.groups), used_nearest [B] bool)``."""
+    return _command_group(vx, vy, wz, self)
+
+  def terrain_group_of_tiles(self, tile_names: list[str]) -> list[int]:
+    gi = self.group_index
+    return [gi[TILE_TERRAIN_GROUP[n]] if n in TILE_TERRAIN_GROUP else -1 for n in tile_names]
+
+
+RULES: dict[str, GroupRules] = {
+  "v1": GroupRules("v1", COMMAND_GROUPS, _REGIONS, split_turn=False),
+  "turn": GroupRules("turn", COMMAND_GROUPS_TURN, _REGIONS_TURN, split_turn=True),
+}
+
+
+def command_group(
+  vx: torch.Tensor, vy: torch.Tensor, wz: torch.Tensor
+) -> tuple[torch.Tensor, torch.Tensor]:
+  """``[B]`` heading-frame velocities -> ``(group index [B] (into GROUPS), used_nearest [B] bool)``."""
+  return _command_group(vx, vy, wz, RULES["v1"])
 
 
 def terrain_group_of_tiles(tile_names: list[str]) -> list[int]:
@@ -107,6 +178,10 @@ def terrain_group_of_tiles(tile_names: list[str]) -> list[int]:
 
 __all__ = [
   "COMMAND_GROUPS",
+  "COMMAND_GROUPS_TURN",
+  "GroupRules",
+  "RULES",
+  "TURN_WZ",
   "GROUPS",
   "GROUP_INDEX",
   "NUM_GROUPS",

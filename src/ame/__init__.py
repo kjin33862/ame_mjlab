@@ -154,6 +154,7 @@ from ame.rl_cfg import (
   ampv2_product_fh10stance_double_critic_ppo_runner_cfg,
   ame_symmetric_ppo_runner_cfg,
   condamp_h_kit32_runner_cfg,
+  condamp_h_kit32_turn_runner_cfg,
   condamp_v2_product_double_critic_ppo_runner_cfg,
   delta_ppo_runner_cfg,
   double_critic_ppo_runner_cfg,
@@ -724,4 +725,29 @@ register_mjlab_task(
   env_cfg=_ampv2_product_ar025_condamp_h_env_cfg(),
   play_env_cfg=_ampv2_product_ar025_condamp_h_env_cfg(play=True),
   rl_cfg=condamp_h_kit32_runner_cfg(),
+)
+
+
+FOOTHOLD_D30_AMPV2_PRODUCT_AR025_CONDAMP_H_KIT32_TURN_TASK = (
+  "Ame-Mjlab-Gap-Edge-AlphaNIST-AngW4Z-Contact-FootholdD30-AMPv2-Product-AR025-CondAMP-H-KIT32-Turn-Velocity-Rough-G1"
+)
+
+CONDAMP_TURN_REL_TURN_ENVS = 0.05
+
+
+def _ampv2_product_ar025_condamp_h_turn_env_cfg(play: bool = False):
+  """The CondAMP-H env with the ``twist`` command given a 5 % share of turn-in-place
+  envs (vx = vy = 0, |wz| ~ U(0.3, 1.0)); see :mod:`ame.mdp.turn_command`."""
+  from ame.mdp.turn_command import with_turn_in_place
+
+  cfg = _ampv2_product_ar025_condamp_h_env_cfg(play=play)
+  cfg.commands["twist"] = with_turn_in_place(cfg.commands["twist"], CONDAMP_TURN_REL_TURN_ENVS)
+  return cfg
+
+
+register_mjlab_task(
+  task_id=FOOTHOLD_D30_AMPV2_PRODUCT_AR025_CONDAMP_H_KIT32_TURN_TASK,
+  env_cfg=_ampv2_product_ar025_condamp_h_turn_env_cfg(),
+  play_env_cfg=_ampv2_product_ar025_condamp_h_turn_env_cfg(play=True),
+  rl_cfg=condamp_h_kit32_turn_runner_cfg(),
 )

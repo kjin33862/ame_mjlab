@@ -21,7 +21,7 @@ from ame.cond_amp import (
   MaskedReplayBuffer,
   route_masks,
 )
-from ame.cond_amp_rules import GROUP_INDEX, GROUPS, NUM_GROUPS, command_group
+from ame.cond_amp_rules import GROUP_INDEX, GROUPS, NUM_GROUPS, RULES, command_group
 from tests.test_foothold_stance import _ser
 
 AR025 = "Ame-Mjlab-Gap-Edge-AlphaNIST-AngW4Z-Contact-FootholdD30-AMPv2-Product-AR025-Velocity-Rough-G1"
@@ -223,6 +223,95 @@ def test_real_dataset_loads_with_every_command_group():
   mask[:, GROUP_INDEX["stairs_down"]] = 1
   _, _, g = m.sample(mask)
   assert set(g.unique().tolist()) == {GROUP_INDEX["standing"], GROUP_INDEX["stairs_down"]}
+
+
+# ------------------------------------------------------------------ "turn" rule set (CondAMP-H-KIT32-Turn)
+TURN_TASK = "Ame-Mjlab-Gap-Edge-AlphaNIST-AngW4Z-Contact-FootholdD30-AMPv2-Product-AR025-CondAMP-H-KIT32-Turn-Velocity-Rough-G1"
+KIT32_TASK = "Ame-Mjlab-Gap-Edge-AlphaNIST-AngW4Z-Contact-FootholdD30-AMPv2-Product-AR025-CondAMP-H-KIT32-Velocity-Rough-G1"
+
+
+def test_v1_rule_set_is_the_module_api():
+  v1 = RULES["v1"]
+  assert v1.groups == GROUPS and v1.num_groups == NUM_GROUPS and v1.group_index == GROUP_INDEX
+  g = torch.Generator().manual_seed(3)
+  cmd = torch.rand(20000, 3, generator=g, dtype=torch.float64) * 3 - 1.5
+  a, an = command_group(*cmd.T)
+  b, bn = v1.command_group(*cmd.T)
+  assert torch.equal(a, b) and torch.equal(an, bn)
+
+
+@pytest.mark.parametrize(
+  "cmd,expected",
+  [
+    ((0.0, 0.0, 0.0), "standing"),
+    ((0.05, -0.05, 0.29), "standing"),
+    ((0.0, 0.0, 0.3), "turn_in_place"),
+    ((0.05, 0.05, -0.3), "turn_in_place"),
+    ((0.0, 0.0, -1.0), "turn_in_place"),
+    ((0.0, 0.12, 0.8), "turn_in_place"),  # nearest-group fallback lands in the turn box
+    ((0.0, 0.12, 0.0), "standing"),
+    ((0.5, 0.0, 0.5), "arc"),
+    ((0.7, 0.0, 0.0), "walk"),
+    ((0.0, 0.3, 0.8), "sideways"),
+  ],
+)
+def test_turn_rule_set_splits_standing_only(cmd, expected):
+  t = RULES["turn"]
+  idx, _ = t.command_group(*(torch.tensor([x], dtype=torch.float64) for x in cmd))
+  assert t.groups[int(idx)] == expected
+
+
+def test_turn_rule_set_agrees_with_v1_outside_standing():
+  v1, t = RULES["v1"], RULES["turn"]
+  assert t.groups == ("standing", "turn_in_place") + GROUPS[1:]
+  g = torch.Generator().manual_seed(4)
+  cmd = torch.rand(50000, 3, generator=g, dtype=torch.float64) * 3 - 1.5
+  a, _ = v1.command_group(*cmd.T)
+  b, _ = t.command_group(*cmd.T)
+  na, nb = [v1.groups[i] for i in a.tolist()], [t.groups[i] for i in b.tolist()]
+  for x, y, w in zip(na, nb, cmd[:, 2].tolist()):
+    if x == "standing":
+      assert y == ("turn_in_place" if abs(w) >= 0.3 else "standing")
+    else:
+      assert x == y
+
+
+def test_route_masks_with_turn_rules():
+  t = RULES["turn"]
+  gi = t.group_index
+  tile = torch.tensor([gi["gap"], -1])
+  mask, cg, _ = route_masks(torch.tensor([[0.0, 0.0, 0.6], [0.0, 0.0, 0.1]]), torch.arange(2), tile,
+                            torch.ones(t.num_groups, dtype=torch.bool), t)
+  assert mask.shape == (2, 11)
+  assert cg.tolist() == [gi["turn_in_place"], gi["standing"]]
+  assert mask[0, gi["gap"]] == 1 and mask.sum(1).tolist() == [2, 1]
+
+
+def test_turn_task_differs_from_kit32_only_in_rules_and_data():
+  a = dataclasses.asdict(load_rl_cfg(KIT32_TASK))
+  b = dataclasses.asdict(load_rl_cfg(TURN_TASK))
+  assert a["algorithm"].pop("condamp_data_dir") == "~/ref/amp_groups_kit32"
+  assert b["algorithm"].pop("condamp_data_dir") == "~/ref/amp_groups_kit32_turn"
+  assert "condamp_rules" not in a["algorithm"] and b["algorithm"].pop("condamp_rules") == "turn"
+  assert a == b
+  # env: identical except the twist command (turn-in-place share; test_turn_command.py)
+  ea, eb = load_env_cfg(KIT32_TASK), load_env_cfg(TURN_TASK)
+  ta, tb = ea.commands.pop("twist"), eb.commands.pop("twist")
+  assert _ser(ea) == _ser(eb)
+  assert type(ta).__name__ == "UniformVelocityCommandCfg" and type(tb).__name__ == "TurnInPlaceVelocityCommandCfg"
+
+
+def test_turn_dataset_loads_with_every_command_group():
+  root = Path("~/ref/amp_groups_kit32_turn").expanduser()
+  if not root.exists():
+    pytest.skip("turn dataset not built on this machine")
+  t = RULES["turn"]
+  body_names = json.load(open(root / "build_report.json"))["body_names"]
+  m = GroupedMotionData(root, body_names, groups=t.groups)
+  for g in t.command_groups:
+    assert bool(m.available[t.group_index[g]]), g
+  with pytest.raises(ValueError):
+    GroupedMotionData(root, body_names)  # v1 group names do not match the relabelled files
 
 
 if __name__ == "__main__":

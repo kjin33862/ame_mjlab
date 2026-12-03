@@ -339,6 +339,26 @@ def condamp_h_kit32_runner_cfg() -> RslRlOnPolicyRunnerCfg:
   return cfg
 
 
+@dataclass
+class CondAmpTurnV2ProductDoubleCriticPpoCfg(CondAmpV2ProductDoubleCriticPpoCfg):
+  """:class:`CondAmpV2ProductDoubleCriticPpoCfg` with the ``"turn"`` rule set
+  (:data:`ame.cond_amp_rules.RULES`): standing split by ``|wz| < / >= 0.3`` into
+  standing and turn_in_place, for both routing and expert-window labels."""
+
+  condamp_rules: str = "turn"
+
+
+def condamp_h_kit32_turn_runner_cfg() -> RslRlOnPolicyRunnerCfg:
+  """:func:`condamp_h_kit32_runner_cfg` with only the standing / turn_in_place split:
+  the ``"turn"`` rule set and the same data relabelled with it
+  (``~/ref/amp_groups_kit32_turn``; notes/condamp_turn_plan.md)."""
+  cfg = condamp_h_kit32_runner_cfg()
+  alg = dataclasses.asdict(cfg.algorithm)
+  alg["condamp_data_dir"] = "~/ref/amp_groups_kit32_turn"
+  cfg.algorithm = CondAmpTurnV2ProductDoubleCriticPpoCfg(**alg)
+  return cfg
+
+
 def ame_ppo_runner_cfg() -> RslRlOnPolicyRunnerCfg:
   return RslRlOnPolicyRunnerCfg(
     actor=AmeModelCfg(
@@ -394,6 +414,8 @@ __all__ = [
   "CondAmpV2ProductDoubleCriticPpoCfg",
   "condamp_v2_product_double_critic_ppo_runner_cfg",
   "condamp_h_kit32_runner_cfg",
+  "CondAmpTurnV2ProductDoubleCriticPpoCfg",
+  "condamp_h_kit32_turn_runner_cfg",
   "amp_double_critic_ppo_runner_cfg",
   "amp_foothold_v2_double_critic_ppo_runner_cfg",
   "amp_runner_cfg",

@@ -153,6 +153,7 @@ from ame.rl_cfg import (
   ampv2_product_double_critic_ppo_runner_cfg,
   ampv2_product_fh10stance_double_critic_ppo_runner_cfg,
   ame_symmetric_ppo_runner_cfg,
+  condamp_h_kit32_runner_cfg,
   condamp_v2_product_double_critic_ppo_runner_cfg,
   delta_ppo_runner_cfg,
   double_critic_ppo_runner_cfg,
@@ -711,4 +712,16 @@ register_mjlab_task(
   env_cfg=_ampv2_product_ar025_condamp_h_env_cfg(),
   play_env_cfg=_ampv2_product_ar025_condamp_h_env_cfg(play=True),
   rl_cfg=condamp_v2_product_double_critic_ppo_runner_cfg(),
+)
+
+
+FOOTHOLD_D30_AMPV2_PRODUCT_AR025_CONDAMP_H_KIT32_TASK = (
+  "Ame-Mjlab-Gap-Edge-AlphaNIST-AngW4Z-Contact-FootholdD30-AMPv2-Product-AR025-CondAMP-H-KIT32-Velocity-Rough-G1"
+)
+
+register_mjlab_task(
+  task_id=FOOTHOLD_D30_AMPV2_PRODUCT_AR025_CONDAMP_H_KIT32_TASK,
+  env_cfg=_ampv2_product_ar025_condamp_h_env_cfg(),
+  play_env_cfg=_ampv2_product_ar025_condamp_h_env_cfg(play=True),
+  rl_cfg=condamp_h_kit32_runner_cfg(),
 )

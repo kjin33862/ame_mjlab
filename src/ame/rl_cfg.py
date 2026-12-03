@@ -330,6 +330,15 @@ def condamp_v2_product_double_critic_ppo_runner_cfg() -> RslRlOnPolicyRunnerCfg:
   return cfg
 
 
+def condamp_h_kit32_runner_cfg() -> RslRlOnPolicyRunnerCfg:
+  """CondAMP-H's runner with only the expert dataset changed: ``amp_groups`` plus the
+  32 foot-locked KIT clips and their 32 ``_M`` mirrors, all labelled gap
+  (notes/condamp_kit32_plan.md)."""
+  cfg = condamp_v2_product_double_critic_ppo_runner_cfg()
+  cfg.algorithm.condamp_data_dir = "~/ref/amp_groups_kit32"
+  return cfg
+
+
 def ame_ppo_runner_cfg() -> RslRlOnPolicyRunnerCfg:
   return RslRlOnPolicyRunnerCfg(
     actor=AmeModelCfg(
@@ -384,6 +393,7 @@ __all__ = [
   "AmpV2ProductDoubleCriticPpoCfg",
   "CondAmpV2ProductDoubleCriticPpoCfg",
   "condamp_v2_product_double_critic_ppo_runner_cfg",
+  "condamp_h_kit32_runner_cfg",
   "amp_double_critic_ppo_runner_cfg",
   "amp_foothold_v2_double_critic_ppo_runner_cfg",
   "amp_runner_cfg",

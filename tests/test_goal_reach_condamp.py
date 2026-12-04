@@ -24,6 +24,7 @@ from ame.goal_cond_amp import (
   MeasuredGroupedMotionData,
   VelocityAverage,
   heading_velocity,
+  centred_mean,
   trailing_mean,
 )
 from ame.mdp.goal import (
@@ -99,7 +100,8 @@ def test_task_config() -> None:
     assert cfg.observations[g].terms["command"].func is not goal_obs_encoded
   alg = load_rl_cfg(TASK).algorithm
   assert alg.amp_enabled and alg.condamp_rules == "goal"
-  assert alg.amp_product_task_terms == () and alg.vel_window_s == 0.5
+  assert alg.amp_product_task_terms == () and alg.vel_window_s == 1.0
+  assert alg.condamp_data_dir == "~/ref/amp_groups_goal_v1"
 
 
 # ------------------------------------------------------------------ goal frame
@@ -426,7 +428,7 @@ def test_expert_and_policy_labels_agree(tmp_path) -> None:
   d = {k: x[:, None] for k, x in (("body_quat_w", quat), ("body_lin_vel_w", lin), ("body_ang_vel_w", ang))}
   d["group_names"], d["labels"] = np.array(R.groups), np.zeros(T - 1, dtype=np.int8)
   data = MeasuredGroupedMotionData.__new__(MeasuredGroupedMotionData)
-  data.rules, data.window = R, 25
+  data.rules, data.window, data.centred = R, 25, False  # trailing: exactly what the policy sees
   labels = data.clip_labels("c", d, ["pelvis"])
   alg = _alg(torch.tensor(quat[:1]), torch.tensor(lin[:1]), torch.tensor(ang[:1]), torch.tensor([3]))
   alg.vel_avg.ring = alg.vel_avg.ring.double()
@@ -492,3 +494,119 @@ def test_mirror_matches_the_encoded_mirrored_goal(k) -> None:
     base, _ = mirror_obs_actions_goal(None, obs(goal))
     assert all(torch.equal(out[q], base[q]) for q in ("actor", "critic"))
 
+
+
+# ------------------------------------------------------------------ B1: terrain-only illegal contact
+def test_illegal_contact_counts_terrain_only_config() -> None:
+  from ame.reward_cfg import NON_FOOT_LINK_RE, UNDESIRED_TERRAIN_CONTACT_SENSOR
+
+  for task in (TASK, SIN_TASK):
+    cfg = load_env_cfg(task)
+    term = cfg.terminations["illegal_contact"]
+    assert term.params == {"sensor_name": UNDESIRED_TERRAIN_CONTACT_SENSOR, "threshold": 1.0}
+    sens = {x.name: x for x in cfg.scene.sensors}
+    new, old = sens[UNDESIRED_TERRAIN_CONTACT_SENSOR], sens["undesired_contact"]
+    assert new.primary == old.primary and new.primary.pattern == NON_FOOT_LINK_RE  # same bodies
+    assert old.secondary is None and new.secondary.pattern == "terrain" and new.secondary.mode == "body"
+    assert cfg.rewards["self_collisions"].params["force_threshold"] == 1.0
+    assert cfg.rewards["self_collisions"].weight == -1.0
+    assert cfg.rewards["undesired_contacts"].params["sensor_name"] == "undesired_contact"
+    assert cfg.metrics["self_contact"].params["force_threshold"] == 1.0
+  # the velocity tasks keep the any-partner termination and the 10 N self-collision count
+  old_cfg = load_env_cfg(TURN_TASK)
+  assert old_cfg.terminations["illegal_contact"].params["sensor_name"] == "undesired_contact"
+  assert old_cfg.rewards["self_collisions"].params["force_threshold"] == 10.0
+
+
+@pytest.fixture(scope="module")
+def goal_env():
+  """One CPU env of the goal task (no curriculum, no pushes), for real contact checks."""
+  import os
+
+  if os.environ.get("CUDA_VISIBLE_DEVICES", None) != "":
+    pytest.skip("run with CUDA_VISIBLE_DEVICES= (CPU env)")
+  from mjlab.envs import ManagerBasedRlEnv
+
+  cfg = load_env_cfg(TASK, play=True)
+  cfg.scene.num_envs = 1
+  env = ManagerBasedRlEnv(cfg, device="cpu")
+  yield env
+  env.close()
+
+
+def _pose_and_step(env, joint_pos: dict[str, float], z: float):
+  """Freeze the robot in a pose (pelvis at height z, upright) and run one physics step."""
+  robot = env.scene["robot"]
+  names = list(robot.joint_names)
+  q = robot.data.default_joint_pos.clone()
+  for k, v in joint_pos.items():
+    q[:, names.index(k)] = v
+  root = robot.data.default_root_state.clone()
+  root[:, :3] += env.scene.env_origins
+  root[:, 2] = env.scene.env_origins[:, 2] + z
+  robot.write_root_state_to_sim(root)
+  robot.write_joint_state_to_sim(q, torch.zeros_like(q))
+  env.sim.forward()
+  env.sim.step()
+  env.scene.update(env.physics_dt)
+  out = {}
+  for name in ("undesired_contact", "undesired_terrain_contact"):
+    out[name] = float(torch.norm(env.scene[name].data.force, dim=-1).max())
+  out["self_collision"] = float(env.scene["self_collision"].data.found.sum())
+  return out
+
+
+def test_hand_on_thigh_is_self_contact_only(goal_env) -> None:
+  """Left hand pushed into the left thigh (shoulder roll inward, elbow bent), robot in the air:
+  the any-partner sensor and the self-collision sensor see it, the terrain-only one does not."""
+  pose = {"left_shoulder_roll_joint": -0.35, "left_shoulder_pitch_joint": 0.15, "left_elbow_joint": 0.9,
+          "left_shoulder_yaw_joint": -0.6}  # fmt: skip
+  got = _pose_and_step(goal_env, pose, z=1.6)
+  assert got["self_collision"] > 0, got
+  assert got["undesired_contact"] > 1.0, got
+  assert got["undesired_terrain_contact"] == 0.0, got
+
+
+def test_knee_on_ground_is_terrain_contact(goal_env) -> None:
+  """Robot dropped low enough that the knees touch the ground: the terrain-only sensor fires."""
+  pose = {"left_knee_joint": 2.0, "right_knee_joint": 2.0, "left_hip_pitch_joint": -1.6, "right_hip_pitch_joint": -1.6}
+  got = _pose_and_step(goal_env, pose, z=0.30)
+  assert got["undesired_terrain_contact"] > 1.0, got
+
+
+# ------------------------------------------------------------------ B2: 1 s windows, centred for experts
+def test_centred_mean() -> None:
+  v = torch.arange(10, dtype=torch.float64)[:, None].repeat(1, 3)
+  m = centred_mean(v, 4)  # transition t -> t+1: frames t-1 .. t+2
+  assert m.shape == (9, 3)
+  assert torch.allclose(m[3, 0], torch.tensor(3.5, dtype=torch.float64))  # frames 2..5
+  assert torch.allclose(m[0, 0], torch.tensor(1.0, dtype=torch.float64))  # frames 0..2 at the start
+  assert torch.allclose(m[8, 0], torch.tensor(8.0, dtype=torch.float64))  # frames 7..9 at the end
+
+
+def test_expert_labels_centred_1s_policy_trailing_1s(tmp_path) -> None:
+  """A clip that stands for 2 s and then walks: with the 1 s CENTRED expert window the label
+  switches half a window before the step; the policy's 1 s TRAILING average switches half a
+  window after it.  Window lengths come from vel_window_s = 1.0 at the 0.02 s step."""
+  T, step = 200, 100
+  v = np.zeros((T, 3))
+  v[step:, 0] = 0.7
+  quat = np.tile([1.0, 0, 0, 0], (T, 1))
+  d = {"body_quat_w": quat[:, None], "body_lin_vel_w": v[:, None], "body_ang_vel_w": np.zeros((T, 1, 3)),
+       "group_names": np.array(R.groups), "labels": np.zeros(T - 1, dtype=np.int8)}  # fmt: skip
+  w = round(load_rl_cfg(TASK).algorithm.vel_window_s / DT)
+  assert w == 50
+  data = MeasuredGroupedMotionData.__new__(MeasuredGroupedMotionData)
+  data.rules, data.window, data.centred = R, w, True
+  lab = data.clip_labels("c", d, ["pelvis"])
+  walk = R.group_index["walk"]
+  first = int(np.argmax(lab != R.group_index["standing"]))
+  # centred mean > 0.15 m/s once more than ~21 % of the window is past the step
+  assert step - w // 2 < first < step, first
+  assert lab[step - 1] in (walk, R.group_index["slow_forward"]) and lab[-1] == walk
+  # the policy (trailing) sees the same switch later, after the step
+  avg = VelocityAverage(1, w, "cpu")
+  pol = [int(R.command_group(*avg.push(torch.tensor(v[t : t + 1]).float()).T)[0][0]) for t in range(T - 1)]
+  first_pol = int(np.argmax(np.array(pol) != R.group_index["standing"]))
+  assert step < first_pol < step + w // 2, first_pol
+  assert first_pol - first > 10

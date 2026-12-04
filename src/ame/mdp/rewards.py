@@ -639,3 +639,12 @@ __all__ = [
   "track_lin_vel_xy_yaw_frame_exp",
   "undesired_contacts",
 ]
+
+
+def self_contact_any(env, sensor_name: str = "self_collision", force_threshold: float = 1.0):
+  """1 where the robot touches itself above ``force_threshold`` N in any substep of the
+  step (the ``self_collision`` sensor's force history), else 0 (metric, per step)."""
+  data = env.scene[sensor_name].data
+  if data.force_history is not None:
+    return (torch.norm(data.force_history, dim=-1) > force_threshold).any(dim=-1).any(dim=-1).float()
+  return (data.found.sum(dim=-1) > 0).float()

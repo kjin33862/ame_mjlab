@@ -22,10 +22,11 @@ Branch `condamp-h-goal`, started from `condamp-h-turn` (631eb87).
 | Heading reward | Weight 50. `1 / (1 + e^2) / 2` in the last 2 s, within 0.5 m. |
 | Move-to-goal reward | Weight 5. 1 within 0.5 m, or when moving toward the goal (within 60 degrees) at 0.3-2 m/s. |
 | Stand-at-goal reward | Weight 5. Within 0.5 m and 0.5 rad; higher when still, upright, both feet down, near the default pose. |
-| Fall penalty | `termination_penalty` -500 (-10 per fall), from ame2_minimal. CondAMP-H used -50. |
+| Fall penalty | `termination_penalty` -500 (-10 per fall), from ame2_minimal. CondAMP-H used -50. Decided (see "Decided"). |
 | Kept | All other CondAMP-H rewards, action rate -0.025, foothold D30 with its own critic, all terminations. |
+| Illegal contact (goal_v1) | Ends the episode only on contact with the TERRAIN (same non-foot bodies, same 1 N; new sensor `undesired_terrain_contact`, partner = terrain). Self-contacts (e.g. a hand on the thigh) do not end it; `self_collisions` (weight -1, now from 1 N instead of 10 N) penalises them, and the `self_contact` metric logs their share of steps. `undesired_contacts` still uses the any-partner sensor. |
 | Removed | The product reward and the two velocity tracking terms. |
-| Style reward | Added: `5.0 * r_style` per second, `r_style` from 0 to 1. See "Unsure". |
+| Style reward | Added: `5.0 * r_style` per second, `r_style` from 0 to 1. Decided (see "Decided"). |
 | Stall termination | Every 5 s: end if the robot moved < 0.5 m and is > 1 m from the goal. |
 | Terrain levels | A per-robot success average `0.8 avg + 0.2 success` (success: within 0.5 m in the last 4 s). Up if within 0.5 m and average > 0.5. Down if > 2.4 m away. |
 | Goal distance | Farthest goal grows from 20 % to 100 % of the range (1.0-3.5 m, stairs 2.0-3.5 m) over 2000 iterations. |
@@ -34,10 +35,11 @@ Branch `condamp-h-goal`, started from `condamp-h-turn` (631eb87).
 
 ## AMP groups
 
-- The group comes from the robot's own pelvis velocity in the heading frame, averaged over the last 0.5 s (25 steps; fewer after a reset).
+- The group comes from the robot's own pelvis velocity in the heading frame, averaged over the last 1.0 s (50 steps, trailing; fewer after a reset). goal_v1: was 0.5 s.
 - Rule set `goal` in `cond_amp_rules.py`. It reuses the turn branch's split code and changes one thing: "still" means speed < 0.15 m/s (the turn branch: |vx| and |vy| each < 0.1). Standing: |wz| < 0.3. Turn in place: |wz| >= 0.3. Still is checked first, so 0.10-0.15 m/s counts as still, not slow walking or backward.
-- Expert clips are relabelled when loaded, with the same 0.5 s trailing average and the same rules. The stored labels used a 1.0 s centred average, which would not match. Terrain clips keep their terrain group. No new dataset is needed: `amp_groups_kit32_turn` or `amp_groups_kit32` both load.
-- A test replays one motion both ways and checks that the labels are the same at every step.
+- Expert clips are relabelled when loaded with the same velocity measure and rules, over a 1.0 s window CENTRED on each transition (goal_v1; was 0.5 s trailing). The expert label describes the motion the window belongs to; the policy can only average the past. The two differ by half a window around changes of motion (tested). Terrain clips keep their terrain group.
+- Data (goal_v1): `~/ref/amp_groups_goal_v1` = `amp_groups_kit32_turn` with an arm-only fix (shoulder / elbow / wrist moved so the hand, wrist and elbow capsules stay >= 10 mm from the same-side hip_roll and thigh capsules; legs, feet, pelvis and root unchanged; `ame-tools/amp_groups/arm_fix.py`; report `~/ref/goal_v1_plan.md`).
+- A test replays one motion both ways and checks that the policy's trailing labels equal the expert labels computed with the trailing window (`centred=False`), step by step; another checks the centred / trailing offset.
 - `--agent.algorithm.amp-enabled False` turns AMP off: no data read, no style reward, no discriminator update.
 
 ## Differences from ame2_minimal
@@ -74,10 +76,15 @@ Branch `condamp-h-goal`, started from `condamp-h-turn` (631eb87).
 - Eval (`ame-tools/eval_watcher/eval_goal.py`, not part of this repo): runs on all three courses with an untrained policy (0/10 each, it falls at once). With the goal moved to 0.3 m from the start, 9/10 succeed; the other one started 0.529 m away (outside the 0.5 m limit) and fell.
 - Eval time limit: 30 s on every course (training episodes: 16 s). The goal stays at the end of the course; the stones goal is 8.85 m away. At 0.3 m/s, the slowest speed the move-to-goal reward pays for, getting within 0.5 m takes 28 s (28.5 s from the farthest random start). `--seconds` changes it.
 
+## Decided (goal_v1)
+
+- **Style weight 5.0:** keeps the old AMPv2 ratio of style to task (0.5 x 0.1 per step against 0.5 x task) now that there is no product.
+- **Fall penalty -500:** ame2_minimal's value (-10 per fall per step); the design asks for its weights.
+- **Level-down distance 2.4 m:** ame2_minimal's 4.0 m scaled to our 3.5 m goal range (4.0 x 3.5 / 5.8); at 4.0 m a robot that never moves would almost never go down.
+- **Stall check every 5 s:** ame2_minimal's check (moved < 0.5 m while > 1 m from the goal); a stall can take up to about 10 s to end an episode.
+- **Eval time limit 30 s:** at 0.3 m/s, the slowest speed move-to-goal pays for, the farthest course start needs about 28.5 s to get within 0.5 m.
+
 ## Unsure
 
-1. Style weight 5.0. The design does not say how to add style without the product. 5.0 keeps the old AMPv2 ratio of style to task (0.5 x 0.1 per step against 0.5 x task). If style looks poor or the robot ignores goals, change `--agent.algorithm.amp-style-weight`.
-2. Fall penalty -500. Design says "keep our other regularizers" and "weights from ame2_minimal"; ame2_minimal was followed.
-3. Level-down distance 2.4 m (see above).
-4. Turn-in-place data. Check the seconds per group after relabelling on the 2080 before training. Loading stops with an error only if a group is empty.
-5. Eval goals are 4.9 m (stairs) and about 9 m (stones) away; training goals are at most 3.5 m. The 2 m cap should make far goals look the same to the actor, but this is untested.
+1. Eval goals are 4.9 m (stairs) and about 9 m (stones) away; training goals are at most 3.5 m. The 2 m cap should make far goals look the same to the actor, but this is untested.
+2. Turn-in-place expert data stays small (goal rule, 1 s centred window: see `~/ref/goal_v1_plan.md`). Loading stops with an error only if a group is empty.

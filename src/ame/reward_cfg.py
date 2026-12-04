@@ -74,6 +74,43 @@ def undesired_contact_sensor_cfg() -> ContactSensorCfg:
   )
 
 
+UNDESIRED_TERRAIN_CONTACT_SENSOR = "undesired_terrain_contact"
+
+
+def undesired_terrain_contact_sensor_cfg() -> ContactSensorCfg:
+  """:func:`undesired_contact_sensor_cfg` (same non-foot bodies) restricted to contacts
+  with the terrain: robot self-contacts (e.g. a hand on the thigh) do not register."""
+  return ContactSensorCfg(
+    name=UNDESIRED_TERRAIN_CONTACT_SENSOR,
+    primary=ContactMatch(mode="body", pattern=NON_FOOT_LINK_RE, entity="robot"),
+    secondary=ContactMatch(mode="body", pattern="terrain"),
+    fields=("found", "force"),
+    reduce="netforce",
+    num_slots=1,
+  )
+
+
+def apply_terrain_only_illegal_contact(cfg: ManagerBasedRlEnvCfg, self_contact_threshold: float = 1.0) -> None:
+  """In place: ``illegal_contact`` terminates only on non-foot contacts with the
+  TERRAIN (same bodies, same 1 N, new sensor :data:`UNDESIRED_TERRAIN_CONTACT_SENSOR`).
+  Self-contacts no longer terminate; ``self_collisions`` counts them from
+  ``self_contact_threshold`` N (was 10 N) so the ones that used to terminate are
+  penalised.  ``undesired_contacts`` keeps the any-partner sensor."""
+  if "illegal_contact" not in cfg.terminations or "self_collisions" not in cfg.rewards:
+    raise ValueError("apply_terrain_only_illegal_contact needs illegal_contact and self_collisions")
+  sensors = list(cfg.scene.sensors or ())
+  if not any(getattr(x, "name", None) == UNDESIRED_TERRAIN_CONTACT_SENSOR for x in sensors):
+    sensors.append(undesired_terrain_contact_sensor_cfg())
+    cfg.scene.sensors = tuple(sensors)
+  old = cfg.terminations["illegal_contact"]
+  cfg.terminations["illegal_contact"] = DoneTerm(
+    func=old.func, params={**old.params, "sensor_name": UNDESIRED_TERRAIN_CONTACT_SENSOR}
+  )
+  cfg.rewards["self_collisions"].params = {
+    **cfg.rewards["self_collisions"].params, "force_threshold": float(self_contact_threshold)
+  }
+
+
 def ame2_rewards(rbf_weight: float = 1.0, rbf_std: float = 0.5) -> dict:
   """The reference reward dict, plus the two RBF posture penalties."""
   feet_sites = SceneEntityCfg("robot", site_names=FOOT_SITES)
@@ -368,6 +405,9 @@ def apply_ame2_rewards(
 
 __all__ = [
   "AME2_CONTACT_REWARDS",
+  "UNDESIRED_TERRAIN_CONTACT_SENSOR",
+  "apply_terrain_only_illegal_contact",
+  "undesired_terrain_contact_sensor_cfg",
   "EXTRA_TERMS",
   "FEET_CONTACT_SENSOR",
   "REBALANCE",

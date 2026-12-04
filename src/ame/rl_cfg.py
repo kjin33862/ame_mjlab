@@ -370,17 +370,20 @@ class GoalCondAmpPpoCfg(CondAmpTurnV2ProductDoubleCriticPpoCfg):
   amp_product_task_terms: tuple[str, ...] = ()
   amp_enabled: bool = True
   amp_style_weight: float = 5.0
-  vel_window_s: float = 0.5
+  vel_window_s: float = 1.0
   class_name: str = "ame.goal_cond_amp:GoalCondAmpDoubleCriticPPO"
 
 
 def goal_condamp_runner_cfg() -> RslRlOnPolicyRunnerCfg:
-  """:func:`condamp_h_kit32_turn_runner_cfg` (same PPO, networks, discriminator and
-  dataset) with :class:`GoalCondAmpPpoCfg` and the goal mirror."""
+  """:func:`condamp_h_kit32_turn_runner_cfg` (same PPO, networks and discriminator)
+  with :class:`GoalCondAmpPpoCfg`, the goal mirror and the arm-fixed dataset
+  ``~/ref/amp_groups_goal_v1`` (the KIT32-Turn clips, arms only moved clear of the
+  hip / thigh capsules; tools_local/amp_groups/arm_fix.py)."""
   cfg = condamp_h_kit32_turn_runner_cfg()
   alg = dataclasses.asdict(cfg.algorithm)
   for key in ("class_name", "condamp_rules", "condamp_command_name", "amp_product_task_terms"):
     alg.pop(key)
+  alg["condamp_data_dir"] = "~/ref/amp_groups_goal_v1"  # arm-only fix: hands >= 10 mm off the hip / thigh capsules
   alg["symmetry_cfg"] = {
     **alg["symmetry_cfg"],
     "data_augmentation_func": "ame.symmetry:mirror_obs_actions_goal_enc",

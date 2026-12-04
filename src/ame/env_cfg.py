@@ -111,6 +111,7 @@ from ame.mdp.swing import (
   swing_diagnostics_cfg,
 )
 from ame.reward_cfg import (
+  apply_terrain_only_illegal_contact,
   apply_ame2_contact,
   apply_ame2_rewards,
   apply_ame2_torso_termination,
@@ -631,9 +632,15 @@ theirs.  At 4.0 m a robot that never moves would (almost) never be demoted here.
 def apply_goal_reach_condamp(cfg: Any, sinusoidal: bool = False, num_freqs: int = 4) -> None:
   """The velocity CondAMP env -> goal reaching (notes/goal_reach_design.md):
   :func:`apply_goal_task`, goals growing from near to far, and AME-2's terrain
-  ladder in place of SGS.  ``sinusoidal`` encodes the goal observation (actor and
+  ladder in place of SGS.  ``illegal_contact`` counts terrain contacts only
+  (:func:`ame.reward_cfg.apply_terrain_only_illegal_contact`); self-contacts are
+  penalised by ``self_collisions`` and logged as the ``self_contact`` metric.  ``sinusoidal`` encodes the goal observation (actor and
   critic) with ``num_freqs`` frequencies."""
   apply_goal_task(cfg)
+  apply_terrain_only_illegal_contact(cfg)
+  cfg.metrics["self_contact"] = MetricsTermCfg(
+    func=ame_rew.self_contact_any, params={"sensor_name": "self_collision", "force_threshold": 1.0}
+  )
   cfg.commands[GOAL_COMMAND] = GoalDistanceCommandCfg()
   if sinusoidal:
     for group in ("actor", "critic"):

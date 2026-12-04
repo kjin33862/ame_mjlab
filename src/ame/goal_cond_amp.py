@@ -5,9 +5,12 @@
 
 * Routing: the motion group comes from the robot's own velocity, not a command:
   pelvis (vx, vy) in the heading frame and yaw rate, averaged over the last
-  ``vel_window_s`` (0.5 s; fewer frames right after a reset), through the ``"goal"``
-  rule set.  Expert windows are labelled at load time with the SAME measurement and
-  rules (:class:`MeasuredGroupedMotionData`); whole terrain clips keep their group.
+  ``vel_window_s`` (1.0 s, TRAILING: the policy only has the past; fewer frames right
+  after a reset), through the ``"goal"`` rule set.  Expert windows are labelled at
+  load time with the same measurement and rules but a CENTRED 1.0 s window around
+  each transition (:class:`MeasuredGroupedMotionData`, ``centred=True``): the label
+  describes the motion the window is part of, not the 1 s before it.  Whole terrain
+  clips keep their group.
 * Reward: no product.  Group 1 = the sum of its env reward terms
   + ``dt * amp_style_weight * r_style`` (r_style in [0, 1]); group 2 is untouched.
 * ``amp_enabled = False`` switches AMP off: no motion data is read, no style reward,
@@ -66,6 +69,18 @@ class VelocityAverage:
     self.count[done] = 0
 
 
+def centred_mean(v: torch.Tensor, window: int) -> torch.Tensor:
+  """``[T, 3]`` -> ``[T - 1]`` per transition t -> t+1: the mean of the ``window`` samples
+  centred on the transition, frames ``t + 1 - window // 2 .. t + window // 2`` (fewer at
+  the clip ends, symmetric where possible)."""
+  T = len(v)
+  c = torch.cat([torch.zeros(1, v.shape[1], dtype=v.dtype), torch.cumsum(v, dim=0)])
+  t = torch.arange(T - 1)
+  lo = (t + 1 - window // 2).clamp(min=0)
+  hi = (t + window // 2 + 1).clamp(max=T)
+  return (c[hi] - c[lo]) / (hi - lo)[:, None]
+
+
 def trailing_mean(v: torch.Tensor, window: int) -> torch.Tensor:
   """``[T, 3]`` -> the mean of samples ``t - window + 1 .. t`` (fewer at the start):
   what :class:`VelocityAverage` returns for an episode."""
@@ -77,8 +92,9 @@ def trailing_mean(v: torch.Tensor, window: int) -> torch.Tensor:
 
 class MeasuredGroupedMotionData(GroupedMotionData):
   """The grouped dataset with its command windows relabelled by ``rules`` from the
-  trailing-mean velocity; windows stored with a terrain group keep it.  Any stored
-  rule set (``"v1"`` / ``"turn"``) is accepted."""
+  mean velocity over ``window`` frames, centred on each transition (``centred=True``)
+  or ending at its first frame (``centred=False``, what the policy's trailing average
+  sees); windows stored with a terrain group keep it.  Any stored rule set is accepted."""
 
   def __init__(
     self,
@@ -86,11 +102,13 @@ class MeasuredGroupedMotionData(GroupedMotionData):
     all_body_names: Sequence[str],
     *args,
     rules: GroupRules = RULES["goal"],
-    window: int = 25,
+    window: int = 50,
+    centred: bool = True,
     **kwargs,
   ) -> None:
     self.rules = rules
     self.window = int(window)
+    self.centred = bool(centred)
     super().__init__(data_dir, all_body_names, *args, groups=rules.groups, **kwargs)
 
   def clip_labels(self, clip: str, d, body_names: list[str]) -> np.ndarray:
@@ -105,8 +123,10 @@ class MeasuredGroupedMotionData(GroupedMotionData):
         for k in ("body_quat_w", "body_lin_vel_w", "body_ang_vel_w")
       )
     )
-    # the window ending at a transition's first frame, as at the policy's act()
-    mean = trailing_mean(v, self.window)[:-1]
+    if getattr(self, "centred", True):
+      mean = centred_mean(v, self.window)
+    else:  # the window ending at a transition's first frame, as at the policy's act()
+      mean = trailing_mean(v, self.window)[:-1]
     labels = self.rules.command_group(*mean.T)[0].numpy().astype(np.int64)
     old = d["labels"].astype(np.int64)
     gi = self.rules.group_index
@@ -126,7 +146,7 @@ class GoalCondAmpDoubleCriticPPO(CondAmpV2ProductDoubleCriticPPO):
     storage,
     amp_enabled: bool = True,
     amp_style_weight: float = 5.0,
-    vel_window_s: float = 0.5,
+    vel_window_s: float = 1.0,
     condamp_rules: str = "goal",
     **kwargs,
   ) -> None:
@@ -158,6 +178,7 @@ class GoalCondAmpDoubleCriticPPO(CondAmpV2ProductDoubleCriticPPO):
       self.device,
       rules=self.rules,
       window=self.vel_window,
+      centred=True,
     )
 
   def current_masks(self):
@@ -202,6 +223,7 @@ __all__ = [
   "GoalCondAmpDoubleCriticPPO",
   "MeasuredGroupedMotionData",
   "VelocityAverage",
+  "centred_mean",
   "heading_velocity",
   "trailing_mean",
 ]
